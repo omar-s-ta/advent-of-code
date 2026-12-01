@@ -1,13 +1,10 @@
 const std = @import("std");
 const input = @embedFile("inputs/day01-1.txt");
+const sample = @embedFile("inputs/sample01-1.txt");
 
 const N = 1000;
-const Lines = std.mem.TokenIterator(u8, .scalar);
 
 fn byFrequency(comptime op: std.math.CompareOperator) fn (*const [N]usize, usize, usize) bool {
-    if (op != .lt and op != .gt) {
-        @compileError("Invalid comparatos");
-    }
     return struct {
         fn lessThan(freq: *const [N]usize, a: usize, b: usize) bool {
             return std.math.compare(freq[a], op, freq[b]);
@@ -15,7 +12,8 @@ fn byFrequency(comptime op: std.math.CompareOperator) fn (*const [N]usize, usize
     }.lessThan;
 }
 
-fn solve(lines: *Lines, comptime op: std.math.CompareOperator) !usize {
+fn solve(text: []const u8, comptime op: std.math.CompareOperator) !usize {
+    var lines = std.mem.tokenizeScalar(u8, text, '\n');
     var freq: [N]usize = @splat(0);
     while (lines.next()) |line| {
         const v = try std.fmt.parseInt(usize, line, 10);
@@ -35,18 +33,14 @@ fn solve(lines: *Lines, comptime op: std.math.CompareOperator) !usize {
 }
 
 pub fn main() !void {
-    var lines = std.mem.tokenizeScalar(u8, input, '\n');
-    std.debug.print("{}\n", .{try solve(&lines, .lt)});
+    std.debug.print("part one: {}\n", .{try solve(input, .gt)});
+    std.debug.print("part two: {}\n", .{try solve(input, .lt)});
 }
 
 test "part_one" {
-    const sample_input = @embedFile("inputs/sample01-1.txt");
-    var lines = std.mem.tokenizeScalar(u8, sample_input, '\n');
-    try std.testing.expectEqual(@as(usize, 186276), try solve(&lines, .gt));
+    try std.testing.expectEqual(@as(usize, 186276), try solve(sample, .gt));
 }
 
 test "part_two" {
-    const sample_input = @embedFile("inputs/sample01-1.txt");
-    var lines = std.mem.tokenizeScalar(u8, sample_input, '\n');
-    try std.testing.expectEqual(@as(usize, 193050), try solve(&lines, .lt));
+    try std.testing.expectEqual(@as(usize, 193050), try solve(sample, .lt));
 }
