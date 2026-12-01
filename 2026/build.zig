@@ -22,7 +22,7 @@ pub fn build(b: *std.Build) void {
     // in this directory.
 
     const day = b.option(u8, "day", "Day to run (default: 1)") orelse 1;
-    const name = b.fmt("{d:0>2}", .{day});
+    const name = b.fmt("day{d:0>2}", .{day});
 
     // This creates a module, which represents a collection of source files alongside
     // some compilation options, such as optimization mode and linked system libraries.
