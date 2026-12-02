@@ -1,6 +1,6 @@
 const std = @import("std");
-const input = @embedFile("inputs/day01-1.txt");
-const sample = @embedFile("inputs/sample01-1.txt");
+const input = @embedFile("inputs/day01.txt");
+const sample = @embedFile("inputs/sample01.txt");
 
 const N = 1000;
 

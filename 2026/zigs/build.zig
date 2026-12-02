@@ -45,6 +45,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    // Make every file in the shared `2026/inputs/` folder embeddable from any
+    // day as `@embedFile("inputs/<file>")`. `@embedFile` cannot reach outside
+    // this project folder on its own, so each file is registered as an import.
+    addInputs(b, mod);
+
     // Here we define an executable. An executable needs to have a root module
     // which needs to expose a `main` function. While we could add a main function
     // to the module defined above, it's sometimes preferable to split business
@@ -109,4 +114,21 @@ pub fn build(b: *std.Build) void {
     //
     // Lastly, the Zig build system is relatively simple and self-contained,
     // and reading its source code will allow you to master it.
+}
+
+const inputs_dir = "../inputs";
+
+fn addInputs(b: *std.Build, mod: *std.Build.Module) void {
+    const io = b.graph.io;
+    var dir = b.root.openDir(io, inputs_dir, .{ .iterate = true }) catch |err|
+        std.debug.panic("cannot open {s}: {t}", .{ inputs_dir, err });
+    defer dir.close(io);
+
+    var it = dir.iterate();
+    while (it.next(io) catch |err| std.debug.panic("cannot read {s}: {t}", .{ inputs_dir, err })) |entry| {
+        if (entry.kind != .file) continue;
+        mod.addAnonymousImport(b.fmt("inputs/{s}", .{entry.name}), .{
+            .root_source_file = b.path(b.fmt("{s}/{s}", .{ inputs_dir, entry.name })),
+        });
+    }
 }

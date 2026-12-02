@@ -1,5 +1,1 @@
-src/inputs/
-# Zig build artifacts, matched at any depth
-.zig-cache/
-zig-out/
-zig-pkg/
+inputs/
