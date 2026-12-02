@@ -17,7 +17,7 @@ object Day01:
 
     sorted.take(3).map(_.toLong).product
 
-  @main def main: Unit =
+  @main def runDay01: Unit =
     val input = Input.read("day01.txt")
     println(s"part one: ${solve(input, Order.MostCommon)}")
     println(s"part one: ${solve(input, Order.LeastCommon)}")
