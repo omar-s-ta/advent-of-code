@@ -24,10 +24,6 @@ object Day02:
       val diff = color.distance(other)
       copy(color = other, walked = walked + (if (diff == 0) N else diff))
 
-    def toFurthest(colors: List[Color]): Robot =
-      val furthest = colors.maxBy(color.distance)
-      copy(color = furthest, walked = walked + color.distance(furthest))
-
   object Robot:
     val Init: Robot = Robot(Color.Red, 0)
 
