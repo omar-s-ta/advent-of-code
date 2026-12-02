@@ -6,9 +6,8 @@ import mill.*, scalalib.*
 object aoc extends ScalaModule {
   def scalaVersion = "3.10.1"
 
-  // Use the shared `2026/inputs/` folder as resources:
-  // Source.fromResource("day01.txt")
-  def resources = Task.Sources(mill.api.BuildCtx.workspaceRoot / os.up / "inputs")
+  // Mill's BSP server crashes on paths outside the workspace
+  def resources = Task.Sources(mill.api.BuildCtx.workspaceRoot / "inputs")
 
   object test extends ScalaTests, TestModule.Munit {
     def mvnDeps = Seq(mvn"org.scalameta::munit:1.3.6")
