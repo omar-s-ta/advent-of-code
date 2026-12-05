@@ -109,4 +109,19 @@ pub fn build(b: *std.Build) void {
     //
     // Lastly, the Zig build system is relatively simple and self-contained,
     // and reading its source code will allow you to master it.
+
+    const nn = b.fmt("{d:0>2}", .{day});
+    const new_day_step = b.step("new", "Creates src/dayNN.zig and inputs/{dayNN,sampleNN}.txt");
+    const new_day_cmd = b.addSystemCommand(&.{
+        "sh", "-c",
+        b.fmt(
+            \\set -e
+            \\test -e src/day{0s}.zig && {{ echo "src/day{0s}.zig already exists"; exit 1; }}
+            \\sed 's/NN/{0s}/g' src/template.zig > src/day{0s}.zig
+            \\touch src/inputs/day{0s}.txt src/inputs/sample{0s}.txt
+            \\echo "created src/day{0s}.zig, inputs/day{0s}.txt, inputs/sample{0s}.txt"
+        , .{nn}),
+    });
+    new_day_cmd.has_side_effects = true;
+    new_day_step.dependOn(&new_day_cmd.step);
 }
