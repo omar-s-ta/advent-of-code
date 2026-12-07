@@ -2,12 +2,69 @@
 package build
 
 import mill.*, scalalib.*
+import mill.api.BuildCtx
 
 object aoc extends ScalaModule {
   def scalaVersion = "3.10.1"
 
   // Mill's BSP server crashes on paths outside the workspace
-  def resources = Task.Sources(mill.api.BuildCtx.workspaceRoot / "inputs")
+  def resources = Task.Sources(BuildCtx.workspaceRoot / "inputs")
+
+  def newDay(day: Short) = Task.Command(exclusive = true) {
+    val nn = f"$day%02d"
+    val src = moduleDir / "src" / s"Day$nn.scala"
+    val suite = moduleDir / "test" / "src" / s"Day${nn}Suite.scala"
+    val input = BuildCtx.workspaceRoot / "inputs" / s"day$nn.txt"
+    val sample1 = BuildCtx.workspaceRoot / "inputs" / s"sample${nn}-1.txt"
+    val sample2 = BuildCtx.workspaceRoot / "inputs" / s"sample${nn}-2.txt"
+
+    val srcBody =
+      s"""object Day$nn:
+            |  def solveOne(input: String): Long =
+            |    ???
+            |
+            |  def solveTwo(input: String): Long =
+            |    ???
+            |
+            |  @main def runDay$nn: Unit =
+            |    val input = Input.read("day$nn.txt")
+            |    println(s"part one: $${solveOne(input)}")
+            |    println(s"part two: $${solveTwo(input)}")
+            |""".stripMargin
+
+    val suiteBody =
+      s"""class Day${nn}Suite extends munit.FunSuite:
+            |  import Day$nn.*
+            |
+            |  val input = Input.read("day$nn.txt")
+            |  val sample1 = Input.read("sample${nn}-1.txt")
+            |  val sample2 = Input.read("sample${nn}-2.txt")
+            |
+            |  test("part one"):
+            |    assertEquals(solveOne(sample1), 0L)
+            |
+            |  test("part two"):
+            |    assertEquals(solveTwo(sample2), 0L)
+            |""".stripMargin
+
+    BuildCtx.withFilesystemCheckerDisabled {
+      for (
+        (path, body) <- Seq(
+          src -> srcBody,
+          suite -> suiteBody,
+          input -> "",
+          sample1 -> "",
+          sample2 -> ""
+        )
+      ) {
+        if (os.exists(path)) println(s"skip (exists): $path")
+        else {
+          os.write(path, body, createFolders = true)
+          println(s"create: $path")
+        }
+      }
+    }
+  }
 
   object test extends ScalaTests, TestModule.Munit {
     def mvnDeps = Seq(mvn"org.scalameta::munit:1.3.6")
