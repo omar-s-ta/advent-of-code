@@ -2,15 +2,15 @@ const std = @import("std");
 const print = std.debug.print;
 
 const input = @embedFile("inputs/day04.txt");
-const sample = @embedFile("inputs/sample04.txt");
+const sample1 = @embedFile("inputs/sample04.txt");
+const sample2 = @embedFile("inputs/sample04-2.txt");
 
-const N = 6;
-const S = 8;
-const colors = "roygbv";
+fn perCode(allocator: std.mem.Allocator, code: []const u8) !usize {
+    var slot = try allocator.alloc(u8, code.len);
+    defer allocator.free(slot);
 
-fn perCode(code: []const u8) usize {
     for (1..code.len + 1) |size| {
-        var slot: [S]u8 = @splat('?');
+        @memset(slot[0..size], '?');
         const ok = for (code, 0..) |c, i| {
             if (c == '?') continue;
             const color = &slot[i % size];
@@ -22,24 +22,36 @@ fn perCode(code: []const u8) usize {
     return 1;
 }
 
-fn solveOne(text: []const u8) usize {
+fn solveOne(allocator: std.mem.Allocator, text: []const u8) !usize {
     var barcodes = std.mem.tokenizeScalar(u8, text, '\n');
     var total: usize = 0;
     while (barcodes.next()) |code| {
-        total += perCode(code);
+        total += try perCode(allocator, code);
     }
     return total;
 }
 
+fn solveTwo(allocator: std.mem.Allocator, text: []const u8) !usize {
+    const flat = try std.mem.replaceOwned(u8, allocator, text, "\n", "");
+    defer allocator.free(flat);
+    return try perCode(allocator, flat);
+}
+
 pub fn main(init: std.process.Init) !void {
-    _ = init;
-    print("part one: {}\n", .{solveOne(input)});
+    const gpa = init.gpa;
+    print("part one: {}\n", .{try solveOne(gpa, input)});
+    print("part two: {}\n", .{try solveTwo(gpa, input)});
 }
 
 test "sample part one" {
-    try std.testing.expectEqual(16, solveOne(sample));
+    try std.testing.expectEqual(16, try solveOne(std.testing.allocator, sample1));
+}
+
+test "sample part two" {
+    try std.testing.expectEqual(16, try solveTwo(std.testing.allocator, sample2));
 }
 
 test "real input" {
-    try std.testing.expectEqual(7902, solveOne(input));
+    try std.testing.expectEqual(7902, try solveOne(std.testing.allocator, input));
+    try std.testing.expectEqual(1928, try solveTwo(std.testing.allocator, input));
 }
