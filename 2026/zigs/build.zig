@@ -118,8 +118,8 @@ pub fn build(b: *std.Build) void {
             \\set -e
             \\test -e src/day{0s}.zig && {{ echo "src/day{0s}.zig already exists"; exit 1; }}
             \\sed 's/NN/{0s}/g' src/template.zig > src/day{0s}.zig
-            \\touch src/inputs/day{0s}.txt src/inputs/sample{0s}.txt
-            \\echo "created src/day{0s}.zig, inputs/day{0s}.txt, inputs/sample{0s}.txt"
+            \\touch src/inputs/day{0s}.txt src/inputs/sample{0s}-1.txt src/inputs/sample{0s}-2.txt
+            \\echo "created src/day{0s}.zig, inputs/day{0s}.txt, inputs/sample{0s}-1.txt, inputs/sample{0s}-2.txt"
         , .{nn}),
     });
     new_day_cmd.has_side_effects = true;
