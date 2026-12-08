@@ -4,7 +4,7 @@ object Search:
   def bfs[S](start: S, maxDepth: Int = Int.MaxValue)(
     neighbours: (S => IterableOnce[S])
   ): Map[S, Int] =
-    bfsFrom(starts = Iterable(start), maxDepth = maxDepth)(neighbours)
+    bfsFrom(Iterable(start), maxDepth)(neighbours)
 
   def bfsFrom[S](starts: IterableOnce[S], maxDepth: Int = Int.MaxValue)(
     neighbours: (S => IterableOnce[S])

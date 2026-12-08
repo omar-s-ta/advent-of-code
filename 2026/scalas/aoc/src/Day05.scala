@@ -1,10 +1,17 @@
 object Day05:
+  val N = 10000
+
   def solveOne(input: String): Int =
     val buttons = input.stripTrailing.split(' ').toSeq
     Search.bfs(0, 3)(n => buttons.map(_.parse(n))).keys.sum
 
   def solveTwo(input: String): Int =
-    0
+    val buttons = input.stripTrailing.split(' ').toSeq
+    Search
+      .bfs(0): n =>
+        buttons.map(_.parse(n)).filter(_ < N)
+      .keys
+      .sum
 
   extension (command: String)
     def parse(n: Int): Int =

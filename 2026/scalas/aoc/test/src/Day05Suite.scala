@@ -9,4 +9,8 @@ class Day05Suite extends munit.FunSuite:
     assertEquals(solveOne(sample1), 4268)
 
   test("part two"):
-    assertEquals(solveTwo(sample2), 0)
+    assertEquals(solveTwo(sample2), 35332647)
+
+  test("real input"):
+    assertEquals(solveOne(input), 18957)
+    assertEquals(solveTwo(input), 40767683)
