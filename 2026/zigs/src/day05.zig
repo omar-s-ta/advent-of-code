@@ -4,6 +4,7 @@ const print = std.debug.print;
 const input = @embedFile("inputs/day05.txt");
 const sample1 = @embedFile("inputs/sample05-1.txt");
 const sample2 = @embedFile("inputs/sample05-2.txt");
+const LIMIT = 10000;
 
 fn toOctal(n: i32) i32 {
     var rest = n;
@@ -34,10 +35,11 @@ fn toReplaced(f: i32, t: i32, n: i32) i32 {
 const Buttons = struct {
     buttons: [][]const u8,
 
-    fn apply(self: *const Buttons, allocator: std.mem.Allocator, n: i32) ![]i32 {
-        var out = try allocator.alloc(i32, self.buttons.len);
+    fn apply(self: *const Buttons, allocator: std.mem.Allocator, n: i32) ![]?i32 {
+        var out = try allocator.alloc(?i32, self.buttons.len);
+        @memset(out, null);
         for (self.buttons, 0..) |button, i| {
-            out[i] = switch (button[0]) {
+            const next = switch (button[0]) {
                 'o' => toOctal(n),
                 'b' => @divTrunc(n, 10),
                 '*' => n * try std.fmt.parseInt(i32, button[1..], 10),
@@ -48,6 +50,8 @@ const Buttons = struct {
                     n * 10 + try std.fmt.parseInt(i32, button, 10),
                 else => n,
             };
+            if (next >= LIMIT) continue;
+            out[i] = next;
         }
         return out;
     }
@@ -63,19 +67,16 @@ fn bfs(allocator: std.mem.Allocator, start: i32, maxDepth: i32, buttons: *const 
     try queue.pushBack(allocator, .{ start, 0 });
     try distances.put(start, 0);
 
-    const partTwo = maxDepth != 3;
-
     while (queue.popFront()) |top| {
         const state, const depth = top;
         const nextStates = try buttons.apply(allocator, state);
         defer allocator.free(nextStates);
-        for (nextStates) |nextState| {
-            if (partTwo and nextState >= 10000) {
-                continue;
-            }
-            if (!distances.contains(nextState)) {
-                try distances.put(nextState, depth + 1);
-                if (depth + 1 < maxDepth) try queue.pushBack(allocator, .{ nextState, depth + 1 });
+        for (nextStates) |maybe| {
+            if (maybe) |nextState| {
+                if (!distances.contains(nextState)) {
+                    try distances.put(nextState, depth + 1);
+                    if (depth + 1 < maxDepth) try queue.pushBack(allocator, .{ nextState, depth + 1 });
+                }
             }
         }
     }
