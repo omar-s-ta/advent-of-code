@@ -1,14 +1,15 @@
 import scala.collection.mutable
 
 object Search:
-  def bfs[S](start: S, maxDepth: Int = Int.MaxValue)(
+  def bfs[S](start: S, maxDepthOpt: Option[Int] = None)(
     neighbours: (S => IterableOnce[S])
   ): Map[S, Int] =
-    bfsFrom(Iterable(start), maxDepth)(neighbours)
+    bfsFrom(Iterable(start), maxDepthOpt)(neighbours)
 
-  def bfsFrom[S](starts: IterableOnce[S], maxDepth: Int = Int.MaxValue)(
+  def bfsFrom[S](starts: IterableOnce[S], maxDepthOpt: Option[Int] = None)(
     neighbours: (S => IterableOnce[S])
   ): Map[S, Int] =
+    val maxDepth = maxDepthOpt.getOrElse(Int.MaxValue)
     require(maxDepth >= 0)
     val distances = mutable.HashMap.empty[S, Int]
     val queue = mutable.Queue.empty[(S, Int)]

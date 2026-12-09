@@ -3,7 +3,7 @@ object Day05:
 
   def solveOne(input: String): Int =
     val buttons = input.stripTrailing.split(' ').toSeq
-    Search.bfs(0, 3)(n => buttons.map(_.parse(n))).keys.sum
+    Search.bfs(0, Some(3))(n => buttons.map(_.parse(n))).keys.sum
 
   def solveTwo(input: String): Int =
     val buttons = input.stripTrailing.split(' ').toSeq
