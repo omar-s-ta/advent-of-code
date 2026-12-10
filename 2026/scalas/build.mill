@@ -20,14 +20,14 @@ object aoc extends ScalaModule {
 
     val srcBody =
       s"""object Day$nn:
-            |  def solveOne(input: String): Long =
+            |  def solveOne(input: Input): Long =
             |    ???
             |
-            |  def solveTwo(input: String): Long =
+            |  def solveTwo(input: Input): Long =
             |    ???
             |
             |  @main def runDay$nn: Unit =
-            |    val input = Input.read("day$nn.txt")
+            |    val input = Input("day$nn.txt")
             |    println(s"part one: $${solveOne(input)}")
             |    println(s"part two: $${solveTwo(input)}")
             |""".stripMargin
@@ -36,9 +36,9 @@ object aoc extends ScalaModule {
       s"""class Day${nn}Suite extends munit.FunSuite:
             |  import Day$nn.*
             |
-            |  val input = Input.read("day$nn.txt")
-            |  val sample1 = Input.read("sample${nn}-1.txt")
-            |  val sample2 = Input.read("sample${nn}-2.txt")
+            |  val input = Input("day$nn.txt")
+            |  val sample1 = Input("sample${nn}-1.txt")
+            |  val sample2 = Input("sample${nn}-2.txt")
             |
             |  test("part one"):
             |    assertEquals(solveOne(sample1), 0L)

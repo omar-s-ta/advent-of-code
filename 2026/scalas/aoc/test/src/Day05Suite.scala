@@ -1,9 +1,9 @@
 class Day05Suite extends munit.FunSuite:
   import Day05.*
 
-  val input = Input.read("day05.txt")
-  val sample1 = Input.read("sample05-1.txt")
-  val sample2 = Input.read("sample05-2.txt")
+  val input = Input("day05.txt")
+  val sample1 = Input("sample05-1.txt")
+  val sample2 = Input("sample05-2.txt")
 
   test("part one"):
     assertEquals(solveOne(sample1), 4268)

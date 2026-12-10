@@ -30,20 +30,20 @@ object Day02:
   private def colors(program: String): Seq[Color] =
     program.flatMap(Color(_))
 
-  def solveOne(program: String): Long =
-    colors(program)
+  def solveOne(input: Input): Long =
+    colors(input.asLine)
       .foldLeft(Robot.Init): (robot, nextColor) =>
         robot.walkTo(nextColor)
       .walked
 
-  def solveTwo(program: String): Long =
-    val all = colors(program)
+  def solveTwo(input: Input): Long =
+    val all = colors(input.asLine)
     val distinct = all.toSet
     val path = Color.Red :: (distinct - Color.Red).toList.sortBy(-_.ordinal)
     val transitions = path.zip(path.tail).map((f, t) => f.distance(t)).sum
     N * (1 + all.size - distinct.size) + transitions
 
   @main def runDay02: Unit =
-    val input = Input.read("day02.txt")
+    val input = Input("day02.txt")
     println(s"part one: ${solveOne(input)}")
     println(s"part two: ${solveTwo(input)}")
