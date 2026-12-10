@@ -7,14 +7,30 @@ const std = @import("std");
 pub fn DeepContext(comptime K: type) type {
     return struct {
         pub fn hash(_: @This(), key: K) u64 {
+            if (comptime canCompareAsBytes(K)) return std.hash.Wyhash.hash(0, std.mem.asBytes(&key));
             var hasher = std.hash.Wyhash.init(0);
             std.hash.autoHashStrat(&hasher, key, .DeepRecursive);
             return hasher.final();
         }
 
         pub fn eql(_: @This(), a: K, b: K) bool {
+            if (comptime canCompareAsBytes(K)) return std.mem.eql(u8, std.mem.asBytes(&a), std.mem.asBytes(&b));
             return deepEql(a, b);
         }
+    };
+}
+
+/// True if K's bytes fully determine its value: no padding, no unused bits, no pointers.
+fn canCompareAsBytes(comptime K: type) bool {
+    if (!std.meta.hasUniqueRepresentation(K)) return false;
+    return switch (@typeInfo(K)) {
+        .pointer, .optional => false,
+        .array => |info| canCompareAsBytes(info.child),
+        .@"struct" => |info| {
+            inline for (info.field_types) |F| if (!canCompareAsBytes(F)) return false;
+            return true;
+        },
+        else => true,
     };
 }
 
@@ -65,8 +81,8 @@ pub fn Distances(comptime S: type) type {
     return std.HashMap(S, u32, DeepContext(S), std.hash_map.default_max_load_percentage);
 }
 
-pub fn bfs(comptime S: type, allocator: std.mem.Allocator, init: S, maxDepth: ?u32, ctx: anytype) !Distances(S) {
-    return bfsFrom(S, allocator, &.{init}, maxDepth, ctx);
+pub fn bfs(comptime S: type, allocator: std.mem.Allocator, init: S, max_depth: ?u32, ctx: anytype) !Distances(S) {
+    return bfsFrom(S, allocator, &.{init}, max_depth, ctx);
 }
 
 /// Breadth-first search from several start states (all at depth 0).
@@ -81,9 +97,9 @@ pub fn bfs(comptime S: type, allocator: std.mem.Allocator, init: S, maxDepth: ?u
 /// point to memory (e.g. strings), that memory must outlive the map. The simplest
 /// approach is to allocate states from an arena that is freed after the map.
 /// Caller must `deinit` the returned map.
-pub fn bfsFrom(comptime S: type, allocator: std.mem.Allocator, inits: []const S, maxDepth: ?u32, ctx: anytype) !Distances(S) {
+pub fn bfsFrom(comptime S: type, allocator: std.mem.Allocator, inits: []const S, max_depth: ?u32, ctx: anytype) !Distances(S) {
     const Item = struct { S, u32 };
-    const limit = maxDepth orelse std.math.maxInt(u32);
+    const limit = max_depth orelse std.math.maxInt(u32);
 
     var distances: Distances(S) = .init(allocator);
     errdefer distances.deinit();
