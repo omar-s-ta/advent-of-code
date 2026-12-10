@@ -1,11 +1,13 @@
-object Day05:
+object Day05 extends Day:
+  type Output = Int
+
   val N = 10000
 
-  def solveOne(input: Input): Int =
+  def solveOne(input: Input): Output =
     val buttons = input.asLine.split(' ').toSeq
     Search.bfs(0, Some(3))(n => buttons.map(_.parse(n))).keys.sum
 
-  def solveTwo(input: Input): Int =
+  def solveTwo(input: Input): Output =
     val buttons = input.asLine.split(' ').toSeq
     Search
       .bfs(0): n =>
@@ -26,7 +28,4 @@ object Day05:
           else n * 10 + cmd.toInt
         case _ => n
 
-  @main def runDay05: Unit =
-    val input = Input("day05.txt")
-    println(s"part one: ${solveOne(input)}")
-    println(s"part two: ${solveTwo(input)}")
+  @main def runDay05: Unit = run("day05.txt")

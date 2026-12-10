@@ -1,4 +1,6 @@
-object Day02:
+object Day02 extends Day:
+  type Output = Long
+
   val N = Color.values.length
 
   enum Color(val ch: Char):
@@ -30,20 +32,17 @@ object Day02:
   private def colors(program: String): Seq[Color] =
     program.flatMap(Color(_))
 
-  def solveOne(input: Input): Long =
+  def solveOne(input: Input): Output =
     colors(input.asLine)
       .foldLeft(Robot.Init): (robot, nextColor) =>
         robot.walkTo(nextColor)
       .walked
 
-  def solveTwo(input: Input): Long =
+  def solveTwo(input: Input): Output =
     val all = colors(input.asLine)
     val distinct = all.toSet
     val path = Color.Red :: (distinct - Color.Red).toList.sortBy(-_.ordinal)
     val transitions = path.zip(path.tail).map((f, t) => f.distance(t)).sum
     N * (1 + all.size - distinct.size) + transitions
 
-  @main def runDay02: Unit =
-    val input = Input("day02.txt")
-    println(s"part one: ${solveOne(input)}")
-    println(s"part two: ${solveTwo(input)}")
+  @main def runDay02: Unit = run("day02.txt")

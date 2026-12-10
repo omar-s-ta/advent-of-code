@@ -19,17 +19,16 @@ object aoc extends ScalaModule {
     val sample2 = BuildCtx.workspaceRoot / "inputs" / s"sample${nn}-2.txt"
 
     val srcBody =
-      s"""object Day$nn:
-            |  def solveOne(input: Input): Long =
+      s"""object Day$nn extends Day:
+            |  type Output = Any
+            |
+            |  def solveOne(input: Input): Output =
             |    ???
             |
-            |  def solveTwo(input: Input): Long =
+            |  def solveTwo(input: Input): Output =
             |    ???
             |
-            |  @main def runDay$nn: Unit =
-            |    val input = Input("day$nn.txt")
-            |    println(s"part one: $${solveOne(input)}")
-            |    println(s"part two: $${solveTwo(input)}")
+            |  @main def runDay$nn: Unit = run("day$nn.txt")
             |""".stripMargin
 
     val suiteBody =

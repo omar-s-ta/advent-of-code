@@ -1,5 +1,13 @@
-object Day01:
-  def solve(input: Input)(using ordering: Ordering[Int]): Long =
+object Day01 extends Day:
+  type Output = Long
+
+  def solveOne(input: Input): Output =
+    solve(input)(using Ordering.Int.reverse)
+
+  def solveTwo(input: Input): Output =
+    solve(input)
+
+  private def solve(input: Input)(using ordering: Ordering[Int]): Output =
     val freq = input.nonEmptyLines
       .map(_.toInt)
       .toList
@@ -11,7 +19,4 @@ object Day01:
       .map(_.toLong)
       .product
 
-  @main def runDay01: Unit =
-    val input = Input("day01.txt")
-    println(s"part one: ${solve(input)(using Ordering.Int.reverse)}")
-    println(s"part two: ${solve(input)}")
+  @main def runDay01: Unit = run("day01.txt")
