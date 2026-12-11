@@ -168,6 +168,48 @@ class GraphSuite extends munit.FunSuite:
   test("bfs on AdjMatrix"):
     assertEquals(matrix.bfs(0), Map(0 -> 0, 1 -> 1, 2 -> 2))
 
+  test("dijkstra on undirected weighted graph"):
+    assertEquals(weighted.dijkstra("a"), Map("a" -> 0, "b" -> 1, "c" -> 3))
+
+  test("dijkstra prefers cheaper path over fewer hops"):
+    // a → c costs 10 directly, 3 via b
+    val g = Graph.fromEdges(
+      Seq(Edge("a", "c", 10), Edge("a", "b", 1), Edge("b", "c", 2))
+    )
+    assertEquals(g.bfs("a")("c"), 1)
+    assertEquals(g.dijkstra("a")("c"), 3)
+
+  test("dijkstra picks the cheapest parallel edge"):
+    val g = Graph.fromEdges(Seq(Edge("a", "b", 5), Edge("a", "b", 2)))
+    assertEquals(g.dijkstra("a")("b"), 2)
+
+  test("dijkstra omits unreachable vertices"):
+    assertEquals(directed.mapWeights(_ => 1).dijkstra("b"), Map("b" -> 0, "c" -> 1))
+
+  test("dijkstra on weighted AdjMatrix"):
+    // 0 → 1 (4), 0 → 2 (1), 2 → 1 (1)
+    val weights = Map((0, 1) -> 4, (0, 2) -> 1, (2, 1) -> 1)
+    val g = Graph.AdjMatrix.tabulate(3)((i, j) => weights.get(i -> j))
+    assertEquals(g.dijkstra(0), Map(0 -> 0, 1 -> 2, 2 -> 1))
+
+  test("dijkstra with Double weights"):
+    val g = Graph.fromEdges(Seq(Edge("a", "b", 0.5), Edge("b", "c", 0.25)))
+    assertEquals(g.dijkstra("a")("c"), 0.75)
+
+  test("Search.dijkstra without a graph: grid where each cell costs its digit"):
+    val grid = Vector("131", "912", "111").map(_.map(_.asDigit))
+    def inGrid(r: Int, c: Int) = grid.indices.contains(r) && grid(r).indices.contains(c)
+    val dist = Search.dijkstra((0, 0)): (r, c) =>
+      Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+        .filter(inGrid)
+        .map(p => Neighbour(p, grid(p(0))(p(1))))
+    // right, down, down, right: 3 + 1 + 1 + 1 (the start cell is not counted)
+    assertEquals(dist((2, 2)), 6)
+
+  test("Search.dijkstraFrom: multiple starts"):
+    val g = Graph.fromEdges(Seq(Edge("a", "b", 5), Edge("c", "b", 1)))
+    assertEquals(Search.dijkstraFrom(Seq("a", "c"))(g.neighbours)("b"), 1)
+
   test("mapWeights receives the full edge"):
     val g = weighted.mapWeights(e => s"${e.from}${e.to}:${e.weight * 10}")
     assertEquals(

@@ -59,6 +59,9 @@ trait Graph[V, W]:
   def bfs(start: V): Map[V, Int] =
     Search.bfs(start)(from => neighbours(from).map(_.vertex))
 
+  def dijkstra(start: V)(using Numeric[W]): Map[V, W] =
+    Search.dijkstra(start)(neighbours)
+
   def mapWeights[W2](f: Edge[V, W] => W2): Graph[V, W2] =
     Graph.Implicit(
       vertices,
