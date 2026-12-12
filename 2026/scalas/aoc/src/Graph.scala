@@ -59,9 +59,6 @@ trait Graph[V, W]:
   def bfs(start: V): Map[V, Int] =
     Search.bfs(start)(from => neighbours(from).map(_.vertex))
 
-  def dijkstra(start: V)(using Numeric[W]): Map[V, W] =
-    Search.dijkstra(start)(neighbours)
-
   def mapWeights[W2](f: Edge[V, W] => W2): Graph[V, W2] =
     Graph.Implicit(
       vertices,
@@ -72,6 +69,10 @@ trait Graph[V, W]:
 
 object Graph:
   type Unweighted[V] = Graph[V, Unit]
+
+  extension [V, W: Numeric](graph: Graph[V, NonNegative[W]])
+    def dijkstra(start: V): Map[V, NonNegative[W]] =
+      Search.dijkstra(start)(graph.neighbours)
 
   final case class AdjList[V, W](adj: Map[V, Seq[Neighbour[V, W]]])
       extends Graph[V, W]:

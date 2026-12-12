@@ -168,47 +168,91 @@ class GraphSuite extends munit.FunSuite:
   test("bfs on AdjMatrix"):
     assertEquals(matrix.bfs(0), Map(0 -> 0, 1 -> 1, 2 -> 2))
 
+  // dijkstra: weights must be NonNegative
+
+  def values[K, W](m: Map[K, NonNegative[W]]): Map[K, W] =
+    m.view.mapValues(_.value).toMap
+
+  val nonNegative: Graph[String, NonNegative[Int]] =
+    weighted.mapWeights(e => NonNegative.unsafe(e.weight))
+
+  test("NonNegative: literals, runtime values, NaN"):
+    assertEquals((NonNegative(3) + NonNegative(4)).value, 7)
+    assertEquals(NonNegative.from(-1), None)
+    assertEquals(NonNegative.from(Double.NaN), None)
+    intercept[IllegalArgumentException](NonNegative.unsafe(-1))
+
+  test("NonNegative: negative literal does not compile"):
+    assert(compileErrors("NonNegative(-2)").contains("must be non-negative"))
+
+  test("dijkstra only exists for NonNegative weights"):
+    assert(compileErrors("weighted.dijkstra(\"a\")").contains("value dijkstra is not a member"))
+
   test("dijkstra on undirected weighted graph"):
-    assertEquals(weighted.dijkstra("a"), Map("a" -> 0, "b" -> 1, "c" -> 3))
+    assertEquals(
+      values(nonNegative.dijkstra("a")),
+      Map("a" -> 0, "b" -> 1, "c" -> 3)
+    )
 
   test("dijkstra prefers cheaper path over fewer hops"):
     // a → c costs 10 directly, 3 via b
     val g = Graph.fromEdges(
-      Seq(Edge("a", "c", 10), Edge("a", "b", 1), Edge("b", "c", 2))
+      Seq(
+        Edge("a", "c", NonNegative(10)),
+        Edge("a", "b", NonNegative(1)),
+        Edge("b", "c", NonNegative(2))
+      )
     )
     assertEquals(g.bfs("a")("c"), 1)
-    assertEquals(g.dijkstra("a")("c"), 3)
+    assertEquals(g.dijkstra("a")("c").value, 3)
 
   test("dijkstra picks the cheapest parallel edge"):
-    val g = Graph.fromEdges(Seq(Edge("a", "b", 5), Edge("a", "b", 2)))
-    assertEquals(g.dijkstra("a")("b"), 2)
+    val g = Graph.fromEdges(
+      Seq(Edge("a", "b", NonNegative(5)), Edge("a", "b", NonNegative(2)))
+    )
+    assertEquals(g.dijkstra("a")("b").value, 2)
 
   test("dijkstra omits unreachable vertices"):
-    assertEquals(directed.mapWeights(_ => 1).dijkstra("b"), Map("b" -> 0, "c" -> 1))
+    assertEquals(
+      values(directed.mapWeights(_ => NonNegative(1)).dijkstra("b")),
+      Map("b" -> 0, "c" -> 1)
+    )
 
   test("dijkstra on weighted AdjMatrix"):
     // 0 → 1 (4), 0 → 2 (1), 2 → 1 (1)
     val weights = Map((0, 1) -> 4, (0, 2) -> 1, (2, 1) -> 1)
-    val g = Graph.AdjMatrix.tabulate(3)((i, j) => weights.get(i -> j))
-    assertEquals(g.dijkstra(0), Map(0 -> 0, 1 -> 2, 2 -> 1))
+    val g = Graph.AdjMatrix.tabulate(3)((i, j) =>
+      weights.get(i -> j).map(NonNegative.unsafe)
+    )
+    assertEquals(values(g.dijkstra(0)), Map(0 -> 0, 1 -> 2, 2 -> 1))
 
   test("dijkstra with Double weights"):
-    val g = Graph.fromEdges(Seq(Edge("a", "b", 0.5), Edge("b", "c", 0.25)))
-    assertEquals(g.dijkstra("a")("c"), 0.75)
+    val g = Graph.fromEdges(
+      Seq(Edge("a", "b", NonNegative(0.5)), Edge("b", "c", NonNegative(0.25)))
+    )
+    assertEquals(g.dijkstra("a")("c").value, 0.75)
 
-  test("Search.dijkstra without a graph: grid where each cell costs its digit"):
-    val grid = Vector("131", "912", "111").map(_.map(_.asDigit))
-    def inGrid(r: Int, c: Int) = grid.indices.contains(r) && grid(r).indices.contains(c)
-    val dist = Search.dijkstra((0, 0)): (r, c) =>
-      Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
-        .filter(inGrid)
-        .map(p => Neighbour(p, grid(p(0))(p(1))))
+  // 3x3 grid, each step costs the digit of the cell entered
+  val grid = Vector("131", "912", "111").map(_.map(_.asDigit))
+  def inGrid(p: (Int, Int)) =
+    grid.indices.contains(p(0)) && grid(p(0)).indices.contains(p(1))
+  def gridNeighbours(
+    p: (Int, Int)
+  ): Seq[Neighbour[(Int, Int), NonNegative[Int]]] =
+    val (r, c) = p
+    Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+      .filter(inGrid)
+      .map(q => Neighbour(q, NonNegative.unsafe(grid(q(0))(q(1)))))
+
+  test("Search.dijkstra without a graph: grid"):
     // right, down, down, right: 3 + 1 + 1 + 1 (the start cell is not counted)
-    assertEquals(dist((2, 2)), 6)
+    assertEquals(Search.dijkstra((0, 0))(gridNeighbours)((2, 2)).value, 6)
 
   test("Search.dijkstraFrom: multiple starts"):
-    val g = Graph.fromEdges(Seq(Edge("a", "b", 5), Edge("c", "b", 1)))
-    assertEquals(Search.dijkstraFrom(Seq("a", "c"))(g.neighbours)("b"), 1)
+    val g = Graph.fromEdges(
+      Seq(Edge("a", "b", NonNegative(5)), Edge("c", "b", NonNegative(1)))
+    )
+    assertEquals(Search.dijkstraFrom(Seq("a", "c"))(g.neighbours)("b").value, 1)
 
   test("mapWeights receives the full edge"):
     val g = weighted.mapWeights(e => s"${e.from}${e.to}:${e.weight * 10}")

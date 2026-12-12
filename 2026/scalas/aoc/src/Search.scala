@@ -25,3 +25,33 @@ object Search:
       neighbours(state).iterator.foreach(visit(depth + 1))
 
     distances.toMap
+
+  def dijkstra[S, W: Numeric](start: S)(
+    neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
+  ): Map[S, NonNegative[W]] =
+    dijkstraFrom(Iterable(start))(neighbours)
+
+  def dijkstraFrom[S, W: Numeric](starts: IterableOnce[S])(
+    neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
+  ): Map[S, NonNegative[W]] =
+    final case class Entry(distance: NonNegative[W], state: S)
+
+    val distances = mutable.HashMap.empty[S, NonNegative[W]]
+    val queue = mutable.PriorityQueue.empty[Entry](using
+      Ordering[NonNegative[W]].reverse.on[Entry](_.distance)
+    )
+
+    starts.iterator.foreach: state =>
+      distances(state) = NonNegative.zero
+      queue.enqueue(Entry(NonNegative.zero, state))
+
+    while queue.nonEmpty do
+      val Entry(distance, state) = queue.dequeue()
+      if distance <= distances(state) then // skip stale entries
+        neighbours(state).iterator.foreach: neighbour =>
+          val nextDistance = distance + neighbour.weight
+          if distances.get(neighbour.vertex).forall(nextDistance < _) then
+            distances(neighbour.vertex) = nextDistance
+            queue.enqueue(Entry(nextDistance, neighbour.vertex))
+
+    distances.toMap
