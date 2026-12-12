@@ -74,6 +74,11 @@ object Graph:
     def dijkstra(start: V): Map[V, NonNegative[W]] =
       Search.dijkstra(start)(graph.neighbours)
 
+    def aStar(start: V, goal: V)(
+      heuristic: V => NonNegative[W]
+    ): Option[NonNegative[W]] =
+      Search.aStar(start)(_ == goal, heuristic)(graph.neighbours)
+
   final case class AdjList[V, W](adj: Map[V, Seq[Neighbour[V, W]]])
       extends Graph[V, W]:
     override def vertices: Iterable[V] = adj.keys

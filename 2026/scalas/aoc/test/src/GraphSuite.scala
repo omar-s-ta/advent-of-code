@@ -254,6 +254,90 @@ class GraphSuite extends munit.FunSuite:
     )
     assertEquals(Search.dijkstraFrom(Seq("a", "c"))(g.neighbours)("b").value, 1)
 
+  // aStar
+
+  def manhattan(goal: (Int, Int))(p: (Int, Int)): NonNegative[Int] =
+    NonNegative.unsafe((goal(0) - p(0)).abs + (goal(1) - p(1)).abs)
+
+  test("aStar matches dijkstra on the grid"):
+    val goal = (2, 2)
+    assertEquals(
+      Search.aStar((0, 0))(_ == goal, manhattan(goal))(gridNeighbours),
+      Some(Search.dijkstra((0, 0))(gridNeighbours)(goal))
+    )
+
+  test("aStar with zero heuristic behaves like dijkstra"):
+    assertEquals(
+      Search
+        .aStar((0, 0))(_ == (2, 2), _ => NonNegative(0))(gridNeighbours)
+        .map(_.value),
+      Some(6)
+    )
+
+  test("aStar with a goal predicate: any cell in the last row"):
+    // down: 9 + 1 = 10; right, down, down: 3 + 1 + 1 = 5
+    val rowsLeft = (p: (Int, Int)) => NonNegative.unsafe(2 - p(0))
+    assertEquals(
+      Search.aStar((0, 0))(_(0) == 2, rowsLeft)(gridNeighbours).map(_.value),
+      Some(5)
+    )
+
+  test("aStarFrom: multiple starts"):
+    val g = Graph.fromEdges(
+      Seq(Edge("a", "b", NonNegative(5)), Edge("c", "b", NonNegative(1)))
+    )
+    assertEquals(
+      Search
+        .aStarFrom(Seq("a", "c"))(_ == "b", _ => NonNegative(0))(g.neighbours)
+        .map(_.value),
+      Some(1)
+    )
+
+  test("aStar: start is goal"):
+    assertEquals(
+      nonNegative.aStar("a", "a")(_ => NonNegative(0)).map(_.value),
+      Some(0)
+    )
+
+  test("aStar: unreachable goal"):
+    val g = directed.mapWeights(_ => NonNegative(1))
+    assertEquals(g.aStar("c", "a")(_ => NonNegative(0)), None)
+
+  test("aStar: goal is reached through a cheaper, longer path"):
+    // a → c costs 10 directly, 3 via b
+    val g = Graph.fromEdges(
+      Seq(
+        Edge("a", "c", NonNegative(10)),
+        Edge("a", "b", NonNegative(1)),
+        Edge("b", "c", NonNegative(2))
+      )
+    )
+    assertEquals(g.aStar("a", "c")(_ => NonNegative(0)).map(_.value), Some(3))
+
+  test("aStar on weighted AdjList"):
+    assertEquals(
+      nonNegative.aStar("a", "c")(_ => NonNegative(0)).map(_.value),
+      Some(3)
+    )
+
+  test("aStar tie-breaking: open grid expands only the path"):
+    // 10x10, every step costs 1: all cells between start and goal tie on
+    // priority 18, so without tie-breaking A* may expand most of the square
+    val size = 10
+    val goal = (size - 1, size - 1)
+    var expanded = 0
+    def open(p: (Int, Int)): Seq[Neighbour[(Int, Int), NonNegative[Int]]] =
+      expanded += 1
+      val (r, c) = p
+      Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+        .filter((r, c) => r >= 0 && r < size && c >= 0 && c < size)
+        .map(q => Neighbour(q, NonNegative(1)))
+    assertEquals(
+      Search.aStar((0, 0))(_ == goal, manhattan(goal))(open).map(_.value),
+      Some(18)
+    )
+    assertEquals(expanded, 18) // one expansion per step, none off the path
+
   test("mapWeights receives the full edge"):
     val g = weighted.mapWeights(e => s"${e.from}${e.to}:${e.weight * 10}")
     assertEquals(
