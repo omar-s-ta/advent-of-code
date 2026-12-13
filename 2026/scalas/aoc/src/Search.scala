@@ -2,12 +2,12 @@ import scala.collection.mutable
 
 object Search:
   def bfs[S](start: S, maxDepthOpt: Option[Int] = None)(
-    neighbours: (S => IterableOnce[S])
+    neighbours: S => IterableOnce[S]
   ): Map[S, Int] =
     bfsFrom(Iterable(start), maxDepthOpt)(neighbours)
 
   def bfsFrom[S](starts: IterableOnce[S], maxDepthOpt: Option[Int] = None)(
-    neighbours: (S => IterableOnce[S])
+    neighbours: S => IterableOnce[S]
   ): Map[S, Int] =
     val maxDepth = maxDepthOpt.getOrElse(Int.MaxValue)
     require(maxDepth >= 0)
@@ -23,8 +23,25 @@ object Search:
     while queue.nonEmpty do
       val (state, depth) = queue.dequeue()
       neighbours(state).iterator.foreach(visit(depth + 1))
-
     distances.toMap
+
+  def dfs[S](start: S)(neighbours: S => IterableOnce[S]): Vector[S] =
+    dfsFrom(Iterable(start))(neighbours)
+
+  def dfsFrom[S](starts: IterableOnce[S])(
+    neighbours: S => IterableOnce[S]
+  ): Vector[S] =
+    val seen = mutable.HashSet.empty[S]
+    val order = Vector.newBuilder[S]
+    val stack = mutable.Stack.empty[S]
+    starts.iterator.foreach: start =>
+      stack.push(start)
+      while stack.nonEmpty do
+        val state = stack.pop()
+        if seen.add(state) then
+          order += state
+          stack.pushAll(neighbours(state).iterator.toSeq.reverse)
+    order.result()
 
   def dijkstra[S, W: Numeric](start: S)(
     neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
@@ -32,7 +49,7 @@ object Search:
     dijkstraFrom(Iterable(start))(neighbours)
 
   def dijkstraFrom[S, W: Numeric](starts: IterableOnce[S])(
-    neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
+    neighbours: S => IterableOnce[Neighbour[S, NonNegative[W]]]
   ): Map[S, NonNegative[W]] =
     final case class Entry(distance: NonNegative[W], state: S)
 
@@ -53,7 +70,6 @@ object Search:
           if distances.get(neighbour.vertex).forall(nextDistance < _) then
             distances(neighbour.vertex) = nextDistance
             queue.enqueue(Entry(nextDistance, neighbour.vertex))
-
     distances.toMap
 
   def aStar[S, W: Numeric](
@@ -98,5 +114,4 @@ object Search:
             val nextDistance = distance + neighbour.weight
             if distances.get(neighbour.vertex).forall(nextDistance < _) then
               push(nextDistance)(neighbour.vertex)
-
     found

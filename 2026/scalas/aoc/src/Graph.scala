@@ -67,8 +67,23 @@ trait Graph[V, W] extends Adjacency[V, W]:
     val count = edges.groupMapReduce(_.to)(_ => 1)(_ + _)
     vertices.iterator.map(v => v -> count.getOrElse(v, 0)).toMap
 
-  def bfs(start: V): Map[V, Int] =
-    Search.bfs(start)(from => neighbours(from).map(_.vertex))
+  /** Hops from `start`, at most `maxDepth`, following only edges that pass
+    * `keep`. `keep` runs lazily, once per edge leaving a reached vertex;
+    * unreached parts of the graph are never touched and no filtered graph is
+    * built.
+    */
+  def bfs(
+    start: V,
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W],
+    maxDepth: Option[Int] = None
+  ): Map[V, Int] =
+    Search.bfs(start, maxDepth)(Graph.kept(this, keep)(_).map(_.vertex))
+
+  def dfs(
+    start: V,
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W]
+  ): Vector[V] =
+    Search.dfs(start)(Graph.kept(this, keep)(_).map(_.vertex))
 
   /** Always valid: every graph is directed adjacency underneath. Stored graphs
     * reuse their storage; on-the-fly graphs are copied into list storage.
@@ -85,14 +100,26 @@ trait Graph[V, W] extends Adjacency[V, W]:
     )
 
 object Graph:
-  extension [V, W: Numeric](graph: Graph[V, NonNegative[W]])
-    def dijkstra(start: V): Map[V, NonNegative[W]] =
-      Search.dijkstra(start)(graph.neighbours)
+  private[Graph] def keepAll[V, W]: Edge[V, W] => Boolean = _ => true
 
-    def aStar(start: V, goal: V)(
-      heuristic: V => NonNegative[W]
-    ): Option[NonNegative[W]] =
-      Search.aStar(start)(_ == goal, heuristic)(graph.neighbours)
+  private def kept[V, W](graph: Graph[V, W], keep: Edge[V, W] => Boolean)(
+    from: V
+  ): Iterator[Neighbour[V, W]] =
+    graph.neighbours(from).iterator.filter(n => keep(n.toEdgeFrom(from)))
+
+  extension [V, W: Numeric](graph: Graph[V, NonNegative[W]])
+    def dijkstra(
+      start: V,
+      keep: Edge[V, NonNegative[W]] => Boolean = keepAll[V, NonNegative[W]]
+    ): Map[V, NonNegative[W]] =
+      Search.dijkstra(start)(kept(graph, keep))
+
+    def aStar(
+      start: V,
+      goal: V,
+      keep: Edge[V, NonNegative[W]] => Boolean = keepAll[V, NonNegative[W]]
+    )(heuristic: V => NonNegative[W]): Option[NonNegative[W]] =
+      Search.aStar(start)(_ == goal, heuristic)(kept(graph, keep))
 
   extension [W](graph: Graph[Int, W])
     /** Vertices must be 0 until size; ids missing from `vertices` are marked

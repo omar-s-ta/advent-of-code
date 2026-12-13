@@ -277,6 +277,97 @@ class GraphSuite extends munit.FunSuite:
   test("bfs on matrix storage"):
     assertEquals(matrix.bfs(0), Map(0 -> 0, 1 -> 1, 2 -> 2))
 
+  test("bfs follows only edges that pass keep"):
+    // a -1- b -2- c: the weight-2 edge is skipped, so c is unreachable
+    assertEquals(weighted.bfs("a", _.weight < 2), Map("a" -> 0, "b" -> 1))
+
+  test("bfs keep sees from, to, and weight"):
+    assertEquals(directed.bfs("a", _.to != "b"), Map("a" -> 0, "c" -> 1))
+    assertEquals(directed.bfs("a", _.from != "a"), Map("a" -> 0))
+
+  test("bfs keep runs only on edges leaving reached vertices"):
+    // a → b → c, a → c, d → c: d is never reached, so d → c is never checked
+    val checked = collection.mutable.ListBuffer.empty[Edge[String, Unit]]
+    directed.bfs("a", e => { checked += e; true })
+    assert(!checked.exists(_.from == "d"))
+    assertEquals(checked.size, 3)
+
+  test("bfs maxDepth stops after that many hops"):
+    val line = Graph.Implicit[Int, Unit](0 to 9, i => Seq(Neighbour(i + 1, ())))
+    assertEquals(line.bfs(0, maxDepth = Some(2)), Map(0 -> 0, 1 -> 1, 2 -> 2))
+    assertEquals(line.bfs(0, maxDepth = Some(0)), Map(0 -> 0))
+
+  test("bfs maxDepth and keep together"):
+    assertEquals(
+      directed.bfs("a", _.to != "c", maxDepth = Some(1)),
+      Map("a" -> 0, "b" -> 1)
+    )
+
+  test("bfs negative maxDepth is rejected"):
+    intercept[IllegalArgumentException](
+      directed.bfs("a", maxDepth = Some(-1))
+    )
+
+  test("bfs keep on implicit graphs"):
+    val line = Graph.Implicit[Int, Unit](0 to 9, i => Seq(Neighbour(i + 1, ())))
+    assertEquals(line.bfs(0, _.to <= 3), Map(0 -> 0, 1 -> 1, 2 -> 2, 3 -> 3))
+
+  // dfs
+
+  // reference: the textbook recursive DFS, preorder
+  def recursiveDfs[S](start: S)(neighbours: S => Seq[S]): Vector[S] =
+    val seen = collection.mutable.LinkedHashSet.empty[S]
+    def go(s: S): Unit =
+      if seen.add(s) then neighbours(s).foreach(go)
+    go(start)
+    seen.toVector
+
+  test("dfs goes deep before wide"):
+    // 1 → 2 → 3, 2 → 4, 1 → 5
+    val tree = Map(1 -> Seq(2, 5), 2 -> Seq(3, 4)).withDefaultValue(Nil)
+    assertEquals(Search.dfs(1)(tree), Vector(1, 2, 3, 4, 5))
+    // 3 is 2 hops away and 5 only 1, yet dfs finishes 2's subtree first
+    assertEquals(Search.bfs(1)(tree)(3), 2)
+    assertEquals(Search.bfs(1)(tree)(5), 1)
+
+  test("dfs visit order matches recursive dfs"):
+    // shared descendants and a cycle: the cases where a naive stack differs
+    val graphs = Seq(
+      Map(1 -> Seq(2, 3), 2 -> Seq(3), 3 -> Seq(1)),
+      Map(1 -> Seq(2, 3, 4), 2 -> Seq(4, 5), 3 -> Seq(5, 1), 4 -> Seq(3)),
+      Map(0 -> Seq(1, 2), 1 -> Seq(2, 0), 2 -> Seq(1))
+    ).map(_.withDefaultValue(Nil))
+    for g <- graphs do
+      val start = g.keys.min
+      assertEquals(Search.dfs(start)(g), recursiveDfs(start)(g))
+
+  test("dfs visits each reachable vertex once, even with cycles"):
+    val cycle = (i: Int) => Seq((i + 1) % 5, (i + 4) % 5)
+    assertEquals(Search.dfs(0)(cycle), Vector(0, 1, 2, 3, 4))
+
+  test("dfs on a 100k-deep chain: no stack overflow"):
+    val n = 100_000
+    val order = Search.dfs(0)(i => if i < n then Seq(i + 1) else Nil)
+    assertEquals(order.size, n + 1)
+    assertEquals(order.last, n)
+
+  test("dfsFrom: later starts continue, already-seen starts are skipped"):
+    // 1 → 2, 3 → 4
+    val g = Map(1 -> Seq(2), 3 -> Seq(4)).withDefaultValue(Nil)
+    assertEquals(Search.dfsFrom(Seq(1, 2, 3))(g), Vector(1, 2, 3, 4))
+
+  test("Graph.dfs: order, unreachable vertices omitted"):
+    // a → b → c, a → c, d → c: d is never reached from a
+    assertEquals(directed.dfs("a"), Vector("a", "b", "c"))
+    assertEquals(matrix.dfs(0), Vector(0, 1, 2))
+    assertEquals(weighted.dfs("c"), Vector("c", "b", "a"))
+
+  test("Graph.dfs keep: stop at a base case"):
+    // 0 → 1 → … → 9: stop expanding at 3, but 3 itself is visited
+    val line = Graph.Implicit[Int, Unit](0 to 9, i => Seq(Neighbour(i + 1, ())))
+    assertEquals(line.dfs(0, e => e.from != 3), Vector(0, 1, 2, 3))
+    assertEquals(line.dfs(0, e => e.to != 3), Vector(0, 1, 2))
+
   test("Implicit graph"):
     val g = Implicit[Int, Unit](
       0 to 4,
@@ -326,6 +417,28 @@ class GraphSuite extends munit.FunSuite:
     )
     assertEquals(g.bfs("a")("c"), 1)
     assertEquals(g.dijkstra("a")("c").value, 3)
+
+  // a → c costs 10 directly, 3 via b
+  val viaB = Graph.directed(
+    Seq(
+      Edge("a", "c", NonNegative(10)),
+      Edge("a", "b", NonNegative(1)),
+      Edge("b", "c", NonNegative(2))
+    )
+  )
+
+  test("dijkstra follows only edges that pass keep"):
+    assertEquals(
+      values(viaB.dijkstra("a", _.to != "b")),
+      Map("a" -> 0, "c" -> 10)
+    )
+    assertEquals(values(viaB.dijkstra("a", _.weight.value < 5))("c"), 3)
+
+  test("aStar follows only edges that pass keep"):
+    val zero = (_: String) => NonNegative(0)
+    assertEquals(viaB.aStar("a", "c")(zero).map(_.value), Some(3))
+    assertEquals(viaB.aStar("a", "c", _.to != "b")(zero).map(_.value), Some(10))
+    assertEquals(viaB.aStar("a", "c", _.to != "c")(zero), None)
 
   test("dijkstra picks the cheapest parallel edge"):
     val g = Graph.directed(
