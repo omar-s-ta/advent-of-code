@@ -1,13 +1,14 @@
 object Day01 extends Day:
-  type Output = Long
+  type OutputOne = Long
+  type OutputTwo = Long
 
-  def solveOne(input: Input): Output =
+  def solveOne(input: Input): OutputOne =
     solve(input)(using Ordering.Int.reverse)
 
-  def solveTwo(input: Input): Output =
+  def solveTwo(input: Input): OutputTwo =
     solve(input)
 
-  private def solve(input: Input)(using ordering: Ordering[Int]): Output =
+  private def solve(input: Input)(using ordering: Ordering[Int]): Long =
     val freq = input.nonEmptyLines
       .map(_.toInt)
       .toList

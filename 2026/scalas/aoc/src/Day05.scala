@@ -1,13 +1,14 @@
 object Day05 extends Day:
-  type Output = Int
+  type OutputOne = Int
+  type OutputTwo = Int
 
   val N = 10000
 
-  def solveOne(input: Input): Output =
+  def solveOne(input: Input): OutputOne =
     val buttons = input.asLine.split(' ').toSeq
     Search.bfs(0, Some(3))(n => buttons.map(_.parse(n))).keys.sum
 
-  def solveTwo(input: Input): Output =
+  def solveTwo(input: Input): OutputTwo =
     val buttons = input.asLine.split(' ').toSeq
     Search
       .bfs(0): n =>

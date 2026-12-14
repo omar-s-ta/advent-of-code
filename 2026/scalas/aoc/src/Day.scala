@@ -1,7 +1,8 @@
 trait Day:
-  type Output
-  def solveOne(input: Input): Output
-  def solveTwo(input: Input): Output
+  type OutputOne
+  type OutputTwo
+  def solveOne(input: Input): OutputOne
+  def solveTwo(input: Input): OutputTwo
 
   def run(resourceName: String): Unit =
     val input = Input.Real(resourceName)

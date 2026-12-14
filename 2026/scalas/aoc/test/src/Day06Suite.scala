@@ -10,4 +10,4 @@ class Day06Suite extends munit.FunSuite:
     assertEquals(solveOne(input), 1657)
 
   test("part two"):
-    assertEquals(solveTwo(sample2), Position(12, 22))
+    assert(solveTwo(sample2).contains(Position(12, 22)))

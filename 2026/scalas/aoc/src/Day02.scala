@@ -1,5 +1,6 @@
 object Day02 extends Day:
-  type Output = Long
+  type OutputOne = Long
+  type OutputTwo = Long
 
   val N = Color.values.length
 
@@ -32,13 +33,13 @@ object Day02 extends Day:
   private def colors(program: String): Seq[Color] =
     program.flatMap(Color(_))
 
-  def solveOne(input: Input): Output =
+  def solveOne(input: Input): OutputOne =
     colors(input.asLine)
       .foldLeft(Robot.Init): (robot, nextColor) =>
         robot.walkTo(nextColor)
       .walked
 
-  def solveTwo(input: Input): Output =
+  def solveTwo(input: Input): OutputTwo =
     val all = colors(input.asLine)
     val distinct = all.toSet
     val path = Color.Red :: (distinct - Color.Red).toList.sortBy(-_.ordinal)

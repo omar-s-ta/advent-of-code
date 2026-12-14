@@ -20,12 +20,13 @@ object aoc extends ScalaModule {
 
     val srcBody =
       s"""object Day$nn extends Day:
-            |  type Output = Any
+            |  type OutputOne = Any
+            |  type OutputTwo = Any
             |
-            |  def solveOne(input: Input): Output =
+            |  def solveOne(input: Input): OutputOne =
             |    ???
             |
-            |  def solveTwo(input: Input): Output =
+            |  def solveTwo(input: Input): OutputTwo =
             |    ???
             |
             |  @main def runDay$nn: Unit = run("day$nn.txt")
