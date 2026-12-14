@@ -368,6 +368,46 @@ class GraphSuite extends munit.FunSuite:
     assertEquals(line.dfs(0, e => e.from != 3), Vector(0, 1, 2, 3))
     assertEquals(line.dfs(0, e => e.to != 3), Vector(0, 1, 2))
 
+  // multiple starts
+
+  test("bfsFrom: distance to the nearest start"):
+    // 0 → 1 → … → 9
+    val line = Graph.Implicit[Int, Unit](
+      0 to 9,
+      i => if i < 9 then Seq(Neighbour(i + 1, ())) else Nil
+    )
+    val d = line.bfsFrom(Seq(0, 5))
+    assertEquals(d(4), 4)
+    assertEquals(d(6), 1)
+    assertEquals(d(5), 0)
+    assertEquals(d(9), 4)
+
+  test("bfsFrom: keep and maxDepth"):
+    val line = Graph.Implicit[Int, Unit](
+      0 to 9,
+      i => if i < 9 then Seq(Neighbour(i + 1, ())) else Nil
+    )
+    assertEquals(
+      line.bfsFrom(Seq(0, 5), maxDepth = Some(1)).keySet,
+      Set(0, 1, 5, 6)
+    )
+    assertEquals(
+      line.bfsFrom(Seq(0, 5), _.to != 6).keySet,
+      Set(0, 1, 2, 3, 4, 5)
+    )
+
+  test("bfsFrom: no starts, no result"):
+    assertEquals(directed.bfsFrom(Nil), Map.empty[String, Int])
+
+  test("dfsFrom: later starts continue the search"):
+    // a → b → c, a → c, d → c
+    assertEquals(directed.dfsFrom(Seq("d", "a")), Vector("d", "c", "a", "b"))
+    assertEquals(directed.dfsFrom(Seq("a", "b")), Vector("a", "b", "c"))
+    assertEquals(
+      directed.dfsFrom(Seq("a", "d"), _.to != "c"),
+      Vector("a", "b", "d")
+    )
+
   test("Implicit graph"):
     val g = Implicit[Int, Unit](
       0 to 4,
@@ -439,6 +479,26 @@ class GraphSuite extends munit.FunSuite:
     assertEquals(viaB.aStar("a", "c")(zero).map(_.value), Some(3))
     assertEquals(viaB.aStar("a", "c", _.to != "b")(zero).map(_.value), Some(10))
     assertEquals(viaB.aStar("a", "c", _.to != "c")(zero), None)
+
+  test("dijkstraFrom: cost from the cheapest start"):
+    // a → c costs 10 directly, 3 via b
+    assertEquals(
+      values(viaB.dijkstraFrom(Seq("a", "b"))),
+      Map("a" -> 0, "b" -> 0, "c" -> 2)
+    )
+    assertEquals(
+      values(viaB.dijkstraFrom(Seq("a", "b"), _.from != "b"))("c"),
+      10
+    )
+
+  test("aStarFrom: cost from the cheapest start"):
+    val zero = (_: String) => NonNegative(0)
+    assertEquals(viaB.aStarFrom(Seq("a", "b"), "c")(zero).map(_.value), Some(2))
+    assertEquals(
+      viaB.aStarFrom(Seq("a", "b"), "c", _.from != "b")(zero).map(_.value),
+      Some(10)
+    )
+    assertEquals(viaB.aStarFrom(Seq("c"), "c")(zero).map(_.value), Some(0))
 
   test("dijkstra picks the cheapest parallel edge"):
     val g = Graph.directed(

@@ -10,7 +10,7 @@ object Edge:
     Edge(from, to, ())
 
 final case class Neighbour[V, W](vertex: V, weight: W):
-  def toEdgeFrom(v: V): Edge[V, W] =
+  def edgeFrom(v: V): Edge[V, W] =
     Edge(from = v, to = vertex, weight = weight)
 
 object Neighbour:
@@ -42,7 +42,7 @@ trait Adjacency[V, W]:
       from <- vertices
       n <- neighbours(from)
     do
-      val e = n.toEdgeFrom(from)
+      val e = n.edgeFrom(from)
       add(e, 1)
       add(e.reversed, -1)
     balance.isEmpty
@@ -79,11 +79,24 @@ trait Graph[V, W] extends Adjacency[V, W]:
   ): Map[V, Int] =
     Search.bfs(start, maxDepth)(Graph.kept(this, keep)(_).map(_.vertex))
 
+  def bfsFrom(
+    starts: IterableOnce[V],
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W],
+    maxDepth: Option[Int] = None
+  ): Map[V, Int] =
+    Search.bfsFrom(starts, maxDepth)(Graph.kept(this, keep)(_).map(_.vertex))
+
   def dfs(
     start: V,
     keep: Edge[V, W] => Boolean = Graph.keepAll[V, W]
   ): Vector[V] =
     Search.dfs(start)(Graph.kept(this, keep)(_).map(_.vertex))
+
+  def dfsFrom(
+    starts: IterableOnce[V],
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W]
+  ): Vector[V] =
+    Search.dfsFrom(starts)(Graph.kept(this, keep)(_).map(_.vertex))
 
   /** Always valid: every graph is directed adjacency underneath. Stored graphs
     * reuse their storage; on-the-fly graphs are copied into list storage.
@@ -105,7 +118,7 @@ object Graph:
   private def kept[V, W](graph: Graph[V, W], keep: Edge[V, W] => Boolean)(
     from: V
   ): Iterator[Neighbour[V, W]] =
-    graph.neighbours(from).iterator.filter(n => keep(n.toEdgeFrom(from)))
+    graph.neighbours(from).iterator.filter(n => keep(n.edgeFrom(from)))
 
   extension [V, W: Numeric](graph: Graph[V, NonNegative[W]])
     def dijkstra(
@@ -114,12 +127,25 @@ object Graph:
     ): Map[V, NonNegative[W]] =
       Search.dijkstra(start)(kept(graph, keep))
 
+    def dijkstraFrom(
+      starts: IterableOnce[V],
+      keep: Edge[V, NonNegative[W]] => Boolean = keepAll[V, NonNegative[W]]
+    ): Map[V, NonNegative[W]] =
+      Search.dijkstraFrom(starts)(kept(graph, keep))
+
     def aStar(
       start: V,
       goal: V,
       keep: Edge[V, NonNegative[W]] => Boolean = keepAll[V, NonNegative[W]]
     )(heuristic: V => NonNegative[W]): Option[NonNegative[W]] =
       Search.aStar(start)(_ == goal, heuristic)(kept(graph, keep))
+
+    def aStarFrom(
+      starts: IterableOnce[V],
+      goal: V,
+      keep: Edge[V, NonNegative[W]] => Boolean = keepAll[V, NonNegative[W]]
+    )(heuristic: V => NonNegative[W]): Option[NonNegative[W]] =
+      Search.aStarFrom(starts)(_ == goal, heuristic)(kept(graph, keep))
 
   extension [W](graph: Graph[Int, W])
     /** Vertices must be 0 until size; ids missing from `vertices` are marked
@@ -195,7 +221,7 @@ object Graph:
       val out = Vector.newBuilder[Edge[V, W]]
       for u <- vertices do
         for n <- neighbours(u) do
-          if n.vertex == u || !done(n.vertex) then out += n.toEdgeFrom(u)
+          if n.vertex == u || !done(n.vertex) then out += n.edgeFrom(u)
         done += u
       out.result()
 
@@ -265,13 +291,13 @@ object Graph:
 
     override def retainEdges(keep: Edge[V, W] => Boolean): AdjList[V, W] =
       AdjList(
-        list.transform((from, ns) => ns.filter(n => keep(n.toEdgeFrom(from))))
+        list.transform((from, ns) => ns.filter(n => keep(n.edgeFrom(from))))
       )
 
     override def mapEdges[W2](f: Edge[V, W] => W2): AdjList[V, W2] =
       AdjList(
         list.transform: (from, ns) =>
-          ns.map(n => Neighbour(n.vertex, f(n.toEdgeFrom(from))))
+          ns.map(n => Neighbour(n.vertex, f(n.edgeFrom(from))))
       )
 
     override def deleteEdges(from: V, to: V): AdjList[V, W] =
