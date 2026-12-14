@@ -70,3 +70,33 @@ class PositionSuite extends munit.FunSuite:
     assertEquals(Point(2, 3).hypoth(Point(-1, -1)), 5.0) // symmetric
     assertEquals(Point(2, 5).hypoth(Point(2, 5)), 0.0)
     assertEqualsDouble(Point(0, 0).hypoth(Point(1, 1)), math.sqrt(2), 1e-12)
+
+  // Point turns and flips
+
+  val right = Point(1, 0)
+  val up = Point(0, 1)
+
+  test("Point: turnRight is clockwise, turnLeft counter-clockwise"):
+    assertEquals(up.turnRight, right)
+    assertEquals(right.turnRight, Point(0, -1))
+    assertEquals(right.turnLeft, up)
+    assertEquals(up.turnLeft, Point(-1, 0))
+
+  test("Point: four turns, or a turn and its opposite, change nothing"):
+    val p = Point(2, 5)
+    assertEquals(p.turnRight.turnRight.turnRight.turnRight, p)
+    assertEquals(p.turnRight.turnLeft, p)
+    assertEquals(p.turnRight.turnRight, Point(-2, -5))
+
+  test("Point: turns match Cardinal turns"):
+    val p = Point(2, 5)
+    for c <- Cardinal.values do
+      assertEquals((p + c).turnRight, p.turnRight + c.turnRight)
+      assertEquals((p + c).turnLeft, p.turnLeft + c.turnLeft)
+
+  test("Point: flips mirror one axis, twice changes nothing"):
+    val p = Point(2, 5)
+    assertEquals(p.flipX, Point(-2, 5))
+    assertEquals(p.flipY, Point(2, -5))
+    assertEquals(p.flipX.flipX, p)
+    assertEquals(p.flipX.flipY, p.turnRight.turnRight) // both flips = 180°

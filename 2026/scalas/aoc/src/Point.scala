@@ -16,3 +16,26 @@ final case class Point(x: Int, y: Int):
 
   def hypoth(other: Point): Double =
     math.hypot(x - other.x, y - other.y)
+
+  /** 90° counter-clockwise around (0, 0): right becomes up. */
+  def turnLeft: Point = Point(-y, x)
+
+  /** 90° clockwise around (0, 0): up becomes right. */
+  def turnRight: Point = Point(y, -x)
+
+  /** Mirror left ↔ right: negates `x`. */
+  def flipX: Point = Point(-x, y)
+
+  /** Mirror top ↔ bottom: negates `y`. */
+  def flipY: Point = Point(x, -y)
+
+object Point:
+  val orientations: Seq[Point => Point] =
+    for
+      flipped <- Seq(false, true)
+      turns <- 0 until 4
+    yield point =>
+      Iterator
+        .iterate(if flipped then point.flipX else point)(_.turnRight)
+        .drop(turns)
+        .next()

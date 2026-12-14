@@ -2,7 +2,7 @@ import scala.collection.mutable
 
 object Day06 extends Day:
   type OutputOne = Int
-  type OutputTwo = Seq[Position]
+  type OutputTwo = Point
 
   extension (input: Input)
     def buildGraph: Graph.Undirected[Int, Unit] =
@@ -22,29 +22,15 @@ object Day06 extends Day:
 
   def solveTwo(input: Input): OutputTwo =
     val defaults = input.pick(Defaults.sample, Defaults.real)
-    val graph = input.buildGraph
-    val a = graph.bfs(1)(defaults.target)
-    val b = graph.bfs(2)(defaults.target)
-    val c = graph.bfs(3)(defaults.target)
-    points(a, b, c, defaults)
-
-  private def points(
-    a: Int,
-    b: Int,
-    c: Int,
-    defaults: Defaults
-  ): Seq[Position] =
-    (defaults.a.x - a)
-      .to(defaults.a.x + a)
-      .flatMap: x =>
-        val rest = a - (x - defaults.a.x).abs
-        Seq(Position(x, defaults.a.y - rest), Position(x, defaults.a.y + rest))
-      .filter: postition =>
-        val eB =
-          (defaults.b.x - postition.x).abs + (defaults.b.y - postition.y).abs == b
-        val eC =
-          (defaults.c.x - postition.x).abs + (defaults.c.y - postition.y).abs == c
-        eB && eC
+    val vertexPoint = input.buildGraph.points
+    val points = (1 to 3).zip(defaults.points)
+    Point.orientations
+      .map(turn => turn -> (defaults.points(0) - turn(vertexPoint(1))))
+      .collectFirst:
+        case (turn, shift)
+            if points.forall((v, p) => shift + turn(vertexPoint(v)) == p) =>
+          shift + turn(vertexPoint(defaults.target))
+      .get
 
   extension (graph: Graph.Undirected[Int, Unit])
     def withoutCorners: Option[Graph.Undirected[Int, Unit]] =
@@ -54,20 +40,25 @@ object Day06 extends Day:
           val notCentered = graph.dfs(corner, e => !graph.isCenter(e.to)).toSet
           graph.filterVertices(v => !notCentered(v))
 
+    def points: Int => Point =
+      val corners = graph.vertices.filter(isCorner)
+      val fromA = graph.bfs(corners.head)
+      val length = corners.map(fromA).filter(_ > 0).min
+      val fromB = graph.bfs(corners.find(fromA(_) == length).get)
+      vertex =>
+        val x = (fromA(vertex) - fromB(vertex) + length) / 2
+        val y = (fromA(vertex) + fromB(vertex) - length) / 2
+        Point(x, y)
+
     private def isCorner(v: Int): Boolean = graph.outDegree(v) == 2
     private def isCenter(v: Int): Boolean = graph.outDegree(v) == 4
 
-  private final case class Defaults(
-    a: Position,
-    b: Position,
-    c: Position,
-    target: Int
-  )
+  private final case class Defaults(points: Seq[Point], target: Int)
 
   private object Defaults:
     def sample: Defaults =
-      Defaults(Position(11, 20), Position(10, 22), Position(12, 20), 7)
+      Defaults(Seq(Point(11, 20), Point(10, 22), Point(12, 20)), 7)
     def real: Defaults =
-      Defaults(Position(47, 30), Position(29, 59), Position(56, 35), 2026)
+      Defaults(Seq(Point(47, 30), Point(29, 59), Point(56, 35)), 2026)
 
   @main def runDay06: Unit = run("day06.txt")
