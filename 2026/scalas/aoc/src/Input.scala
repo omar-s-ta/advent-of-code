@@ -1,7 +1,10 @@
 import scala.io.Source
 import scala.util.Using
 
-final class Input(resourceName: String):
+enum Input(resourceName: String):
+  case Real(name: String) extends Input(name)
+  case Sample(name: String) extends Input(name)
+
   def asLine: String =
     Using.resource(Source.fromResource(resourceName))(
       _.mkString.stripTrailing()
@@ -13,6 +16,7 @@ final class Input(resourceName: String):
   def nonEmptyLines: Iterator[String] =
     lines.filterNot(_.isEmpty)
 
-object Input:
-  def apply(resourceName: String): Input =
-    new Input(resourceName)
+  def pick[A](sample: => A, real: => A): A =
+    this match
+      case Sample(_) => sample
+      case Real(_)   => real

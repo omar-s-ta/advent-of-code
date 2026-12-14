@@ -1,7 +1,7 @@
 class Day02Suite extends munit.FunSuite:
   import Day02.*
 
-  val program = Input("day02.txt")
+  val program = Input.Real("day02.txt")
 
   test("part one"):
     assertEquals(solveOne(program), 3756L)

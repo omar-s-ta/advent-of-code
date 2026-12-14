@@ -1,5 +1,5 @@
 class Day01Suite extends munit.FunSuite:
-  val input = Input("sample01.txt")
+  val input = Input.Sample("sample01.txt")
 
   test("part one"):
     assertEquals(Day01.solveOne(input), 186276L)
