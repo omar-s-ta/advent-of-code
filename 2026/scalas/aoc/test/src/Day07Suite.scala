@@ -1,0 +1,13 @@
+class Day07Suite extends munit.FunSuite:
+  import Day07.*
+
+  val input = Input.Real("day07.txt")
+  val sample1 = Input.Sample("sample07-1.txt")
+  val sample2 = Input.Sample("sample07-2.txt")
+
+  test("part one"):
+    assertEquals(solveOne(sample1), Vec2(10185, 13797))
+    assertEquals(solveOne(input), Vec2(14381, 17240))
+
+  test("part two"):
+    assertEquals(solveTwo(sample2), 0L)
