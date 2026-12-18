@@ -1,8 +1,8 @@
 import scala.util.Try
 
-/** An exact fraction `num / den`, always stored in lowest terms with a
-  * positive denominator, so equal values are equal objects: `Rational(2, 4)`
-  * and `Rational(1, 2)` are the same.
+/** An exact fraction `num / den`, always stored in lowest terms with a positive
+  * denominator, so equal values are equal objects: `Rational(2, 4)` and
+  * `Rational(1, 2)` are the same.
   */
 final case class Rational private (num: BigInt, den: BigInt)
     extends Ordered[Rational]:
@@ -22,6 +22,9 @@ final case class Rational private (num: BigInt, den: BigInt)
   def signum: Int = num.signum
   def isZero: Boolean = num == 0
   def isWhole: Boolean = den == 1
+
+  /** The value as a whole number, or `None` if it's a fraction. */
+  def toWhole: Option[BigInt] = Option.when(isWhole)(num)
   def toDouble: Double = (BigDecimal(num) / BigDecimal(den)).toDouble
 
   def compare(that: Rational): Int = (num * that.den).compare(that.num * den)

@@ -57,6 +57,12 @@ class RationalSuite extends munit.FunSuite:
     assertEquals(Rational(4, 2).toString, "2")
     assertEquals(Rational(-2, 6).toString, "-1/3")
 
+  test("toWhole: Some for whole numbers, None for fractions"):
+    assertEquals(Rational(6, 3).toWhole, Some(BigInt(2)))
+    assertEquals(Rational(-8, 4).toWhole, Some(BigInt(-2)))
+    assertEquals(Rational.zero.toWhole, Some(BigInt(0)))
+    assertEquals(Rational(1, 2).toWhole, None)
+
   test("toDouble works when numerator and denominator are huge"):
     val huge = BigInt(10).pow(400)
     assertEqualsDouble(Rational(huge, huge * 3).toDouble, 1.0 / 3, 1e-15)
