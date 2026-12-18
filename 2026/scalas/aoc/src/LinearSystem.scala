@@ -7,9 +7,29 @@ object LinearSystem:
   type Row = Array[Double]
 
   /** Coefficients by variable, and the right-hand side: `2x + y = 5` is
-    * `Map("x" -> 2.0, "y" -> 1.0) -> 5.0`. A missing variable counts as 0.
+    * `Equation(Map("x" -> 2.0, "y" -> 1.0), 5.0)`. A missing variable counts as 0.
     */
-  type Equation[K] = (Map[K, Double], Double)
+  final case class Equation[K](coeffs: Map[K, Double], rhs: Double):
+    /** Adds `coeff × variable` to the left-hand side. If `variable` is already
+      * there, the coefficients are added: `(2x = 5).plus("x", 1.0)` is
+      * `3x = 5`.
+      */
+    def plus(variable: K, coeff: Double): Equation[K] =
+      copy(coeffs.updatedWith(variable)(c => Some(c.getOrElse(0.0) + coeff)))
+
+  object Equation:
+    /** `variable = value`: `fixed("x", 5.0)` is `x = 5`. Chain `plus` to add
+      * more variables: `fixed("x", 5.0).plus("y", -1.0)` is `x − y = 5`.
+      */
+    def fixed[K](variable: K, value: Double): Equation[K] =
+      Equation(Map(variable -> 1.0), value)
+
+    /** An equation whose right-hand side is 0: `2X − A − B = 0` is
+      * `equalsZero("X" -> 2.0, "A" -> -1.0, "B" -> -1.0)`. A variable listed
+      * twice has its coefficients added, like `plus`.
+      */
+    def equalsZero[K](terms: (K, Double)*): Equation[K] =
+      Equation(terms.groupMapReduce(_(0))(_(1))(_ + _), 0.0)
 
   /** Solves a system of linear equations with named variables.
     *
@@ -17,9 +37,10 @@ object LinearSystem:
     * `None` when there's no single solution.
     */
   def solve[K](equations: Seq[Equation[K]]): Option[Map[K, Double]] =
-    val vars = equations.flatMap((lhs, _) => lhs.keys).distinct
-    val matrix = equations.toVector.map: (coeffs, rhs) =>
-      (vars.map(coeffs.getOrElse(_, 0.0)) :+ rhs).toArray
+    val vars = equations.flatMap(_.coeffs.keys).distinct
+    val matrix = equations.toVector.map:
+      case Equation(coeffs, rhs) =>
+        (vars.map(coeffs.getOrElse(_, 0.0)) :+ rhs).toArray
     solveMatrix(matrix).map(vars.zip(_).toMap)
 
   /** Solves a system of linear equations by Gaussian elimination.

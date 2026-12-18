@@ -138,9 +138,9 @@ class LinearSystemSuite extends munit.FunSuite:
     assertNamed(
       solve(
         Seq(
-          Map("x" -> 1.0, "y" -> 1.0, "z" -> 1.0) -> 6.0,
-          Map("x" -> 2.0, "y" -> 1.0, "z" -> -1.0) -> 1.0,
-          Map("x" -> 1.0, "y" -> -1.0, "z" -> 2.0) -> 5.0
+          Equation(Map("x" -> 1.0, "y" -> 1.0, "z" -> 1.0), 6.0),
+          Equation(Map("x" -> 2.0, "y" -> 1.0, "z" -> -1.0), 1.0),
+          Equation(Map("x" -> 1.0, "y" -> -1.0, "z" -> 2.0), 5.0)
         )
       ),
       Map("x" -> 1.0, "y" -> 2.0, "z" -> 3.0)
@@ -149,7 +149,7 @@ class LinearSystemSuite extends munit.FunSuite:
   test("named: a variable missing from an equation counts as 0"):
     // a = 3, 2b = 8
     assertNamed(
-      solve(Seq(Map("a" -> 1.0) -> 3.0, Map("b" -> 2.0) -> 8.0)),
+      solve(Seq(Equation(Map("a" -> 1.0), 3.0), Equation(Map("b" -> 2.0), 8.0))),
       Map("a" -> 3.0, "b" -> 4.0)
     )
 
@@ -157,8 +157,8 @@ class LinearSystemSuite extends munit.FunSuite:
     assertNamed(
       solve(
         Seq(
-          Map("y" -> 2.0, "x" -> 1.0) -> 5.0,
-          Map("x" -> 3.0, "y" -> 4.0) -> 11.0
+          Equation(Map("y" -> 2.0, "x" -> 1.0), 5.0),
+          Equation(Map("x" -> 3.0, "y" -> 4.0), 11.0)
         )
       ),
       Map("x" -> 1.0, "y" -> 2.0)
@@ -170,8 +170,8 @@ class LinearSystemSuite extends munit.FunSuite:
     assertNamed(
       solve(
         Seq(
-          Map(Var.P -> 2.0, Var.Q -> 1.0) -> 5.0,
-          Map(Var.P -> 1.0, Var.Q -> 3.0) -> 10.0
+          Equation(Map(Var.P -> 2.0, Var.Q -> 1.0), 5.0),
+          Equation(Map(Var.P -> 1.0, Var.Q -> 3.0), 10.0)
         )
       ),
       Map(Var.P -> 1.0, Var.Q -> 3.0)
@@ -181,41 +181,103 @@ class LinearSystemSuite extends munit.FunSuite:
     assertNamed(
       solve(
         Seq(
-          Map("x" -> 1.0, "y" -> 1.0) -> 3.0,
-          Map("x" -> 1.0, "y" -> -1.0) -> -1.0,
-          Map("x" -> 2.0, "y" -> 1.0) -> 4.0
+          Equation(Map("x" -> 1.0, "y" -> 1.0), 3.0),
+          Equation(Map("x" -> 1.0, "y" -> -1.0), -1.0),
+          Equation(Map("x" -> 2.0, "y" -> 1.0), 4.0)
         )
       ),
       Map("x" -> 1.0, "y" -> 2.0)
     )
 
   test("named: an equation with no variables must say 0 = 0"):
-    val base = Seq(Map("x" -> 1.0) -> 7.0)
+    val base = Seq(Equation(Map("x" -> 1.0), 7.0))
     assertNamed(
-      solve(base :+ (Map.empty[String, Double] -> 0.0)),
+      solve(base :+ Equation(Map.empty[String, Double], 0.0)),
       Map("x" -> 7.0)
     )
-    assertEquals(solve(base :+ (Map.empty[String, Double] -> 5.0)), None)
+    assertEquals(solve(base :+ Equation(Map.empty[String, Double], 5.0)), None)
 
   test("named: contradiction gives None"):
     assertEquals(
       solve(
         Seq(
-          Map("x" -> 1.0, "y" -> 1.0) -> 2.0,
-          Map("x" -> 2.0, "y" -> 2.0) -> 5.0
+          Equation(Map("x" -> 1.0, "y" -> 1.0), 2.0),
+          Equation(Map("x" -> 2.0, "y" -> 2.0), 5.0)
         )
       ),
       None
     )
 
   test("named: fewer equations than variables gives None"):
-    assertEquals(solve(Seq(Map("x" -> 1.0, "y" -> 1.0) -> 3.0)), None)
+    assertEquals(solve(Seq(Equation(Map("x" -> 1.0, "y" -> 1.0), 3.0))), None)
 
   test("named: a variable with only zero coefficients gives None"):
     // x appears but is never constrained
     assertEquals(
-      solve(Seq(Map("x" -> 0.0, "y" -> 1.0) -> 2.0, Map("y" -> 2.0) -> 4.0)),
+      solve(Seq(Equation(Map("x" -> 0.0, "y" -> 1.0), 2.0), Equation(Map("y" -> 2.0), 4.0))),
       None
+    )
+
+  test("fixed: variable = value"):
+    assertEquals(Equation.fixed("x", 5.0), Equation(Map("x" -> 1.0), 5.0))
+
+  test("fixed: solves on its own"):
+    assertNamed(solve(Seq(Equation.fixed("x", 5.0))), Map("x" -> 5.0))
+
+  test("plus: adds a new variable, right-hand side unchanged"):
+    assertEquals(
+      Equation.fixed("x", 5.0).plus("y", -1.0),
+      Equation(Map("x" -> 1.0, "y" -> -1.0), 5.0)
+    )
+
+  test("plus: an existing variable has its coefficients added"):
+    assertEquals(
+      Equation.fixed("x", 5.0).plus("x", 1.0),
+      Equation(Map("x" -> 2.0), 5.0)
+    )
+
+  test("plus: opposite coefficients cancel to 0"):
+    // The variable stays in the Map with coefficient 0
+    assertEquals(
+      Equation.fixed("x", 5.0).plus("x", -1.0),
+      Equation(Map("x" -> 0.0), 5.0)
+    )
+
+  test("plus: chained equations solve"):
+    // x + y = 3, x − y = −1
+    assertNamed(
+      solve(
+        Seq(
+          Equation.fixed("x", 3.0).plus("y", 1.0),
+          Equation.fixed("x", -1.0).plus("y", -1.0)
+        )
+      ),
+      Map("x" -> 1.0, "y" -> 2.0)
+    )
+
+  test("equalsZero: builds an equation with right-hand side 0"):
+    assertEquals(
+      Equation.equalsZero("X" -> 2.0, "A" -> -1.0, "B" -> -1.0),
+      Equation(Map("X" -> 2.0, "A" -> -1.0, "B" -> -1.0), 0.0)
+    )
+
+  test("equalsZero: a variable listed twice has its coefficients added"):
+    assertEquals(
+      Equation.equalsZero("X" -> 2.0, "A" -> -1.0, "A" -> -1.0),
+      Equation(Map("X" -> 2.0, "A" -> -2.0), 0.0)
+    )
+
+  test("equalsZero: works inside solve"):
+    // A = 4, B = 6, X is between them: 2X − A − B = 0
+    assertNamed(
+      solve(
+        Seq(
+          Equation(Map("A" -> 1.0), 4.0),
+          Equation(Map("B" -> 1.0), 6.0),
+          Equation.equalsZero("X" -> 2.0, "A" -> -1.0, "B" -> -1.0)
+        )
+      ),
+      Map("A" -> 4.0, "B" -> 6.0, "X" -> 5.0)
     )
 
   test("named: no equations gives an empty solution"):
