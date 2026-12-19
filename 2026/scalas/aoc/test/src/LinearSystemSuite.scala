@@ -402,7 +402,9 @@ class LinearSystemSuite extends munit.FunSuite:
     )
     assertEquals(
       solution,
-      Some(Solution(Map("x" -> Rational(1, 3), "y" -> Rational(5, 9)), Set.empty))
+      Some(
+        Solution(Map("x" -> Rational(1, 3), "y" -> Rational(5, 9)), Set.empty)
+      )
     )
 
   test("Rational: exact where Double loses digits"):
@@ -423,7 +425,10 @@ class LinearSystemSuite extends munit.FunSuite:
         Equation.fixed("x", 2.0).plus("y", -1.0)
       )
     )
-    assertNotEquals(rounded.map(x => BigDecimal(x("x"))), Some(BigDecimal(big + 1)))
+    assertNotEquals(
+      rounded.map(x => BigDecimal(x("x"))),
+      Some(BigDecimal(big + 1))
+    )
 
   test("Rational: free variables are left out, like with Double"):
     val solution = solve(
