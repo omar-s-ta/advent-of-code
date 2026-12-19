@@ -10,4 +10,5 @@ class Day07Suite extends munit.FunSuite:
     assertEquals(solveOne(input), Vec2(14381, 17240))
 
   test("part two"):
-    assertEquals(solveTwo(sample2), 0L)
+    assertEquals(solveTwo(sample2), Vec2(10185, 13797))
+    assertEquals(solveTwo(input), Vec2(13215, 14202))
