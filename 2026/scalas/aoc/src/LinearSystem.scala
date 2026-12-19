@@ -31,9 +31,8 @@ object LinearSystem:
       */
     def plus(variable: K, coeff: T)(using num: Fractional[T]): Equation[K, T] =
       copy(
-        coeffs.updatedWith(variable)(c =>
+        coeffs.updatedWith(variable): c =>
           Some(num.plus(c.getOrElse(num.zero), coeff))
-        )
       )
 
   object Equation:
@@ -109,16 +108,17 @@ object LinearSystem:
     val matrix = equations.iterator
       .map: equation =>
         val row = Array.fill(vars.size + 1)(summon[Fractional[T]].zero)
-        equation.coeffs
-          .foreach((variable, coeff) => row(column(variable)) = coeff)
+        equation.coeffs.foreach: (variable, coeff) =>
+          row(column(variable)) = coeff
         row(vars.size) = equation.rhs
         row
       .toVector
     Reduced
       .from(vars.size)(matrix)
       .map: reduced =>
-        val values =
-          reduced.determined.map((col, value) => vars(col) -> value).toMap
+        val values = reduced.determined
+          .map((col, value) => vars(col) -> value)
+          .toMap
         Solution(values, vars.toSet -- values.keySet)
 
   /** Solves a system of linear equations given as rows, by Gauss-Jordan
@@ -154,7 +154,6 @@ object LinearSystem:
     pivotCols: Vector[Int]
   ):
     private val num = summon[Fractional[T]]
-    import num.*
 
     private def isZero(x: T): Boolean = summon[ZeroTest[T]].isZero(x)
 
@@ -177,19 +176,23 @@ object LinearSystem:
       * changes.
       */
     def eliminate(col: Int): Reduced[T] =
-      (nextRow until matrix.size).maxByOption(i => abs(matrix(i)(col))) match
+      (nextRow until matrix.size)
+        .maxByOption(i => num.abs(matrix(i)(col))) match
         case Some(best) if !isZero(matrix(best)(col)) =>
           val pivotValue = matrix(best)(col)
-          val pivot = matrix(best).map(_ / pivotValue)
+          val pivot = matrix(best).map(num.div(_, pivotValue))
           val swapped =
             matrix.updated(best, matrix(nextRow)).updated(nextRow, pivot)
           val cleared = swapped.zipWithIndex.map: (row, i) =>
             val factor = row(col)
-            if i == nextRow || isZero(factor) then
-              row // pivot, or already clear
-            else Array.tabulate(row.length)(j => row(j) - factor * pivot(j))
+            // pivot, or already clear
+            if i == nextRow || isZero(factor) then row
+            else
+              Array.tabulate(row.length): j =>
+                num.minus(row(j), num.times(factor, pivot(j)))
           Reduced(cleared, pivotCols :+ col)
-        case _ => this // free column
+        // free column
+        case _ => this
 
     /** The row's only nonzero coefficient is its pivot at `col`. */
     private def onlyPivot(row: Row[T], col: Int): Boolean =
