@@ -10,4 +10,5 @@ class Day08Suite extends munit.FunSuite:
     assertEquals(solveOne(input), "hfcwjvcpqhvwjpqh")
 
   test("part two"):
-    assertEquals(solveTwo(sample2), "")
+    assertEquals(solveTwo(sample2), "edebcaac")
+    assertEquals(solveTwo(input), "cwjppcvhfcwjhqhf")
