@@ -11,6 +11,9 @@ final case class Vec2(x: Double, y: Double):
   def +(cardinal: Cardinal): Vec2 = Vec2(x + cardinal.dx, y + cardinal.dy)
   def -(cardinal: Cardinal): Vec2 = Vec2(x - cardinal.dx, y - cardinal.dy)
 
+  def +(compass: Compass): Vec2 = Vec2(x + compass.dx, y + compass.dy)
+  def -(compass: Compass): Vec2 = Vec2(x - compass.dx, y - compass.dy)
+
   def manhattan(other: Vec2): Double =
     (x - other.x).abs + (y - other.y).abs
 

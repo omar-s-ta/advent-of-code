@@ -11,6 +11,10 @@ final case class Point(x: Int, y: Int):
 
   def -(cardinal: Cardinal): Point = Point(x - cardinal.dx, y - cardinal.dy)
 
+  def +(compass: Compass): Point = Point(x + compass.dx, y + compass.dy)
+
+  def -(compass: Compass): Point = Point(x - compass.dx, y - compass.dy)
+
   def manhattan(other: Point): Int =
     (x - other.x).abs + (y - other.y).abs
 

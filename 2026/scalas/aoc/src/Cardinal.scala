@@ -19,5 +19,8 @@ enum Cardinal(val dx: Int, val dy: Int):
   def move(steps: Int): Point =
     Point(dx * steps, dy * steps)
 
+  /** Relies on both enums listing clockwise from Up/N. */
+  def toCompass: Compass = Compass.fromOrdinal(ordinal * 2)
+
 object Cardinal:
   private val count: Int = values.length

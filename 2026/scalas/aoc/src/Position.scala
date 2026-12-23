@@ -13,6 +13,12 @@ final case class Position(row: Int, col: Int):
   def -(direction: Direction): Position =
     Position(row - direction.dr, col - direction.dc)
 
+  def +(direction: Direction8): Position =
+    Position(row + direction.dr, col + direction.dc)
+
+  def -(direction: Direction8): Position =
+    Position(row - direction.dr, col - direction.dc)
+
   def manhattan(other: Position): Int =
     (row - other.row).abs + (col - other.col).abs
 

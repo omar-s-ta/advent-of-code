@@ -19,5 +19,8 @@ enum Direction(val dr: Int, val dc: Int):
   def move(steps: Int): Position =
     Position(dr * steps, dc * steps)
 
+  /** Relies on both enums listing clockwise from Up. */
+  def toDirection8: Direction8 = Direction8.fromOrdinal(ordinal * 2)
+
 object Direction:
   private val count: Int = values.length
