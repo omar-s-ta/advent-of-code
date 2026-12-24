@@ -194,3 +194,104 @@ class PositionSuite extends munit.FunSuite:
     for c <- Cardinal.values do assertEquals(p + c, p + c.toCompass)
     assertEquals(Vec2(2, 5) + Compass.NE, Vec2(3, 6))
     assertEquals(Vec2(2, 5) - Compass.NE, Vec2(1, 4))
+
+  // Position.directions4 / directions8: steps whose target passes a predicate
+
+  val inside3x3 = (q: Position) => q.row >= 0 && q.row < 3 && q.col >= 0 && q.col < 3
+
+  test("directions4 and directions8: bounds as the predicate, clockwise from Up"):
+    assertEquals(Position(1, 1).directions4(inside3x3), Direction.values.toSeq)
+    assertEquals(
+      Position(0, 0).directions4(inside3x3),
+      Seq(Direction.Right, Direction.Down)
+    )
+    assertEquals(
+      Position(0, 0).directions8(inside3x3),
+      Seq(Direction8.Right, Direction8.DownRight, Direction8.Down)
+    )
+    assertEquals(Position(0, 1).directions8(inside3x3).size, 5)
+    assertEquals(Position(0, 0).directions8(_ => false), Seq.empty)
+    assertEquals(Position(0, 0).directions8(_ => true), Direction8.values.toSeq)
+
+  test("directions: predicate sees the target position, e.g. walls"):
+    val g = Grid.parse("""#.#
+                         |...
+                         |#.#""".stripMargin)
+    val open = (q: Position) => g.getOrElse(q, '#') != '#'
+    assertEquals(Position(1, 1).directions4(open), Direction.values.toSeq)
+    assertEquals(Position(1, 1).directions8(open).filter(_.isDiagonal), Seq.empty)
+    assertEquals(Position(0, 1).directions4(open), Seq(Direction.Down))
+
+  test("directions with g.contains match Grid neighbours, including outside"):
+    val g = Grid.fill(3, 4)('.')
+    for r <- -1 to 3; c <- -1 to 4 do
+      val p = Position(r, c)
+      assertEquals(p.directions4(g.contains).map(p + _), g.neighbours4(p), p)
+      assertEquals(p.directions8(g.contains).map(p + _), g.neighbours8(p), p)
+
+  // Position.neighbours4 / neighbours8
+
+  test("neighbours4 and neighbours8: unbounded, clockwise from Up"):
+    val p = Position(0, 0)
+    assertEquals(
+      p.neighbours4,
+      Seq(Position(-1, 0), Position(0, 1), Position(1, 0), Position(0, -1))
+    )
+    assertEquals(p.neighbours8.size, 8)
+    assertEquals(p.neighbours8.head, Position(-1, 0))
+    assertEquals(p.neighbours8(1), Position(-1, 1)) // UpRight
+    assertEquals(p.neighbours8.toSet.size, 8)
+    assert(!p.neighbours8.contains(p))
+    for q <- p.neighbours8 do
+      assert((q.row - p.row).abs <= 1 && (q.col - p.col).abs <= 1, q)
+
+  test("neighbours filter cleanly with g.contains, no overload ambiguity"):
+    assertEquals(
+      Position(0, 0).neighbours4.filter(inside3x3),
+      Seq(Position(0, 1), Position(1, 0))
+    )
+    assertEquals(Position(0, 0).neighbours8.filter(inside3x3).size, 3)
+
+  test("neighbours agree with directions and with Grid neighbours"):
+    val g = Grid.fill(3, 4)('.')
+    for r <- -1 to 3; c <- -1 to 4 do
+      val p = Position(r, c)
+      assertEquals(p.neighbours4.filter(g.contains), p.directions4(g.contains).map(p + _), p)
+      assertEquals(p.neighbours8.filter(g.contains), p.directions8(g.contains).map(p + _), p)
+      assertEquals(p.neighbours4.filter(g.contains), g.neighbours4(p), p)
+      assertEquals(p.neighbours8.filter(g.contains), g.neighbours8(p), p)
+
+  // Position.directionTo / direction8To
+
+  test("directionTo: aligned at any distance, None otherwise"):
+    val p = Position(2, 2)
+    assertEquals(p.directionTo(Position(1, 2)), Some(Direction.Up))
+    assertEquals(p.directionTo(Position(2, 9)), Some(Direction.Right))
+    assertEquals(p.directionTo(Position(-5, 2)), Some(Direction.Up))
+    assertEquals(p.directionTo(p), None)
+    assertEquals(p.directionTo(Position(3, 3)), None) // diagonal: not 4-way
+    assertEquals(p.directionTo(Position(5, 3)), None)
+
+  test("direction8To: exact diagonals too, off-diagonals None"):
+    val p = Position(2, 2)
+    assertEquals(p.direction8To(Position(0, 4)), Some(Direction8.UpRight))
+    assertEquals(p.direction8To(Position(5, -1)), Some(Direction8.DownLeft))
+    assertEquals(p.direction8To(Position(2, 0)), Some(Direction8.Left))
+    assertEquals(p.direction8To(p), None)
+    assertEquals(p.direction8To(Position(3, 4)), None) // 1 down, 2 right
+
+  test("directionTo inverts moving: p.directionTo(p + d * n) == Some(d)"):
+    val p = Position(2, 5)
+    for n <- 1 to 4 do
+      for d <- Direction.values do
+        assertEquals(p.directionTo(p + d.move(n)), Some(d))
+        assertEquals((p + d.move(n)).directionTo(p), Some(d.opposite))
+      for d <- Direction8.values do
+        assertEquals(p.direction8To(p + d.move(n)), Some(d))
+        assertEquals((p + d.move(n)).direction8To(p), Some(d.opposite))
+
+  test("direction8To agrees with directionTo on orthogonal lines"):
+    val p = Position(0, 0)
+    for r <- -3 to 3; c <- -3 to 3 do
+      val q = Position(r, c)
+      assertEquals(p.direction8To(q).filterNot(_.isDiagonal), p.directionTo(q).map(_.toDirection8), q)

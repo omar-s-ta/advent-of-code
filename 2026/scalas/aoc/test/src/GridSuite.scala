@@ -131,6 +131,29 @@ class GridSuite extends munit.FunSuite:
     intercept[IndexOutOfBoundsException](g(-1, 0))
     intercept[IndexOutOfBoundsException](g(3, 0))
 
+  test("onBorder and isCorner on a 3x3 grid"):
+    assertEquals(g.positions.count(g.onBorder), 8)
+    assertEquals(
+      g.positions.filter(g.isCorner).toSet,
+      Set(Position(0, 0), Position(0, 2), Position(2, 0), Position(2, 2))
+    )
+    assert(!g.onBorder(1, 1))
+    assert(g.onBorder(Position(1, 2)) && !g.isCorner(Position(1, 2)))
+
+  test("onBorder and isCorner are false outside the grid"):
+    for p <- Seq(Position(-1, 0), Position(0, 3), Position(3, 3), Position(-1, -1)) do
+      assert(!g.onBorder(p), p)
+      assert(!g.isCorner(p), p)
+
+  test("onBorder and isCorner on thin grids"):
+    val line = Grid.fill(1, 4)('.')
+    assert(line.positions.forall(line.onBorder))
+    assertEquals(line.positions.count(line.isCorner), 2)
+    val one = Grid.fill(1, 1)('.')
+    assert(one.isCorner(0, 0) && one.onBorder(0, 0))
+    val empty = Grid.fill(3, 0)('.')
+    assert(!empty.onBorder(0, 0) && !empty.isCorner(0, 0))
+
   test("get and getOrElse"):
     assertEquals(g.get(Position(1, 1)), Some('S'))
     assertEquals(g.get(0, 3), None)

@@ -51,6 +51,20 @@ trait GridLike[+T]:
   final def contains(r: Int, c: Int): Boolean = containsRow(r) && containsCol(c)
   final def contains(p: Position): Boolean = contains(p.row, p.col)
 
+  /** In the first or last row or column. False outside the grid. In a grid with
+    * 1 row or 1 column, every cell is on the border.
+    */
+  final def onBorder(r: Int, c: Int): Boolean =
+    contains(r, c) && (r == 0 || r == rows - 1 || c == 0 || c == cols - 1)
+  final def onBorder(p: Position): Boolean = onBorder(p.row, p.col)
+
+  /** One of the (up to) 4 corner cells. False outside the grid. A 1x1 grid's
+    * only cell is a corner; a 1xN grid has 2 corners.
+    */
+  final def isCorner(r: Int, c: Int): Boolean =
+    contains(r, c) && (r == 0 || r == rows - 1) && (c == 0 || c == cols - 1)
+  final def isCorner(p: Position): Boolean = isCorner(p.row, p.col)
+
   /** True for any grid with 0 rows or 0 columns, e.g. 3x0. */
   def isEmpty: Boolean = size == 0
   def nonEmpty: Boolean = !isEmpty
