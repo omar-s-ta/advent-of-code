@@ -148,8 +148,8 @@ trait GridLike[+T]:
     * val painted = g.mutate(m => for q <- g.flood(p)(g(_) == '.') do m(q) = 'X')
     * for q <- m.flood(p)(m(_) == '.') do m(q) = 'X'
     * }}}
-    * Safe to paint in a loop like this: the whole set is found before the
-    * first write, so writes can't change what the flood reaches.
+    * Safe to paint in a loop like this: the whole set is found before the first
+    * write, so writes can't change what the flood reaches.
     *
     * For rules comparing the cell you leave with the one you enter, use
     * `Search.reachable`.
