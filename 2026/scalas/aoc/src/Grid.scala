@@ -1,4 +1,4 @@
-import scala.collection.{IndexedSeqView, View}
+import scala.collection.{IndexedSeqView, View, mutable}
 import scala.reflect.ClassTag
 
 /** Read-only API shared by `Grid` and `Grid.Mutable`: a `rows` × `cols` 2D
@@ -13,6 +13,10 @@ import scala.reflect.ClassTag
   * Laziness rule: results that grow with the grid (`positions`, `findAll`,
   * `values`) are lazy, reusable views; small fixed-size results (`row`,
   * `neighbours4`) are strict snapshots.
+  *
+  * Queries never write. To change the cells they return, write them yourself:
+  * `g.mutate(m => for p <- ps do m(p) = v)` on `Grid`, or
+  * `for p <- ps do m(p) = v` on `Grid.Mutable`.
   */
 trait GridLike[+T]:
   def rows: Int
@@ -132,6 +136,81 @@ trait GridLike[+T]:
     */
   def neighbours8(p: Position): Seq[Position] =
     GridLike.dirs8.map(p + _).filter(contains)
+
+  /** Cells reachable from `start` by stepping into cells that pass `pred`,
+    * 4-way unless `diagonals`. Read-only: returns positions, changes nothing.
+    * `start` is included even if `!pred(start)`; outside the grid gives
+    * `Set.empty` (unlike `apply`, which throws).
+    * {{{
+    * g.flood(p)(g(_) != '#')                         // open area around p
+    *
+    * // paint it: Grid returns a new grid, Mutable writes in place
+    * val painted = g.mutate(m => for q <- g.flood(p)(g(_) == '.') do m(q) = 'X')
+    * for q <- m.flood(p)(m(_) == '.') do m(q) = 'X'
+    * }}}
+    * Safe to paint in a loop like this: the whole set is found before the
+    * first write, so writes can't change what the flood reaches.
+    *
+    * For rules comparing the cell you leave with the one you enter, use
+    * `Search.reachable`.
+    */
+  def flood(start: Position, diagonals: Boolean = false)(
+    pred: Position => Boolean
+  ): Set[Position] =
+    floodFrom(Iterator.single(start), diagonals)(pred)
+
+  /** `flood` from several starts at once; starts outside the grid are skipped,
+    * the rest are always included.
+    * {{{
+    * val open = (p: Position) => g(p) == '.'
+    * g.floodFrom(g.positions.filter(g.onBorder).filter(open))(open) // outside
+    * }}}
+    */
+  def floodFrom(
+    starts: IterableOnce[Position],
+    diagonals: Boolean = false
+  )(pred: Position => Boolean): Set[Position] =
+    Search.reachableFrom(starts.iterator.filter(contains)): p =>
+      val neighbours = if diagonals then neighbours8(p) else neighbours4(p)
+      neighbours.filter(pred)
+
+  /** Cells connected to `start` with the same value. Empty if outside. */
+  def region(start: Position, diagonals: Boolean = false): Set[Position] =
+    regionBy(start, diagonals)(identity)
+
+  /** Cells connected to `start` whose `key` equals the start's. Different
+    * values with the same key join; any cell of a region gives the same region.
+    * Empty if outside.
+    */
+  def regionBy[K](start: Position, diagonals: Boolean = false)(
+    key: T => K
+  ): Set[Position] =
+    if !contains(start) then Set.empty
+    else
+      val k = key(apply(start))
+      flood(start, diagonals)(p => key(apply(p)) == k)
+
+  /** Every same-value 4-way region; each cell in exactly one, ordered by first
+    * cell (row-major).
+    */
+  def regions: Seq[Set[Position]] = regions(diagonals = false)
+
+  /** `regions`, 8-way if `diagonals`. */
+  def regions(diagonals: Boolean): Seq[Set[Position]] =
+    regionsBy(identity, diagonals)
+
+  /** Every `key` region; each cell in exactly one, ordered by first cell. */
+  def regionsBy[K](
+    key: T => K,
+    diagonals: Boolean = false
+  ): Seq[Set[Position]] =
+    val seen = mutable.HashSet.empty[Position]
+    val out = Seq.newBuilder[Set[Position]]
+    for p <- positions if !seen(p) do
+      val rg = regionBy(p, diagonals)(key)
+      seen ++= rg
+      out += rg
+    out.result()
 
   /** First matching position in row-major order; stops at the first match. */
   def find(pred: T => Boolean): Option[Position] =

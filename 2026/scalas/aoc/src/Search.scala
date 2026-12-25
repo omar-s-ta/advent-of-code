@@ -25,6 +25,19 @@ object Search:
       neighbours(state).iterator.foreach(visit(depth + 1))
     distances.toMap
 
+  def reachable[S](start: S)(neighbours: S => IterableOnce[S]): Set[S] =
+    reachableFrom(Iterable(start))(neighbours)
+
+  def reachableFrom[S](starts: IterableOnce[S])(
+    neighbours: S => IterableOnce[S]
+  ): Set[S] =
+    val seen = mutable.HashSet.from(starts)
+    val queue = mutable.Queue.from(seen)
+    while queue.nonEmpty do
+      neighbours(queue.dequeue()).iterator.foreach: neighbour =>
+        if seen.add(neighbour) then queue.enqueue(neighbour)
+    seen.toSet
+
   def dfs[S](start: S)(neighbours: S => IterableOnce[S]): Vector[S] =
     dfsFrom(Iterable(start))(neighbours)
 

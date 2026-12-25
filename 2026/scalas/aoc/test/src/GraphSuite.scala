@@ -886,3 +886,42 @@ class GraphSuite extends munit.FunSuite:
         "new Graph.Storage[Int, Unit] { def vertices = Nil; def neighbours(v: Int) = Nil; def insertVertex(v: Int) = this; def insertEdge(e: Edge[Int, Unit]) = this; def retainVertices(k: Int => Boolean) = this; def retainEdges(k: Edge[Int, Unit] => Boolean) = this; def mapEdges[W2](f: Edge[Int, Unit] => W2) = ??? }"
       ).contains("Cannot extend sealed trait Storage")
     )
+
+  // Search.reachable / reachableFrom
+
+  test("Search.reachable: start included, cycles terminate"):
+    val cycle = (i: Int) => Seq((i + 1) % 5)
+    assertEquals(Search.reachable(0)(cycle), Set(0, 1, 2, 3, 4))
+    assertEquals(Search.reachable(7)(_ => Nil), Set(7))
+
+  test("Search.reachable agrees with bfs and dfs"):
+    val next = (n: Int) => Seq(n + 3, n * 2).filter(_ < 100)
+    val r = Search.reachable(1)(next)
+    assertEquals(r, Search.bfs(1)(next).keySet)
+    assertEquals(r, Search.dfs(1)(next).toSet)
+
+  test("Search.reachableFrom: an Iterator of starts is read once"):
+    val next = (i: Int) => if i < 5 then Seq(i + 1) else Nil
+    assertEquals(Search.reachableFrom(Iterator(0))(next), (0 to 5).toSet)
+    assertEquals(Search.reachableFrom(Iterator(3, 0, 3))(next), (0 to 5).toSet)
+    assertEquals(Search.reachableFrom(Iterator.empty[Int])(next), Set.empty[Int])
+
+  test("Search.reachable on a 100k-long chain: no stack overflow"):
+    val n = 100_000
+    assertEquals(Search.reachable(0)(i => if i < n then Seq(i + 1) else Nil).size, n + 1)
+
+  // Graph.reachable / reachableFrom
+
+  test("Graph.reachable: follows direction, keep cuts edges"):
+    val g = Graph.directed(Seq(Edge("a", "b"), Edge("b", "c"), Edge("d", "a")))
+    assertEquals(g.reachable("a"), Set("a", "b", "c"))
+    assertEquals(g.reachable("c"), Set("c"))
+    assertEquals(g.reachable("a", _.to != "c"), Set("a", "b"))
+
+  test("Graph.reachableFrom: union of starts, matches bfsFrom"):
+    val line = Graph.Implicit[Int, Unit](
+      0 to 9,
+      i => if i < 9 then Seq(Neighbour(i + 1, ())) else Nil
+    )
+    assertEquals(line.reachableFrom(Seq(7, 4), _.to != 6), Set(4, 5, 7, 8, 9))
+    assertEquals(line.reachableFrom(Iterator(2)), line.bfsFrom(Seq(2)).keySet)

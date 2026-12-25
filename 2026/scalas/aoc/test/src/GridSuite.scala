@@ -141,7 +141,13 @@ class GridSuite extends munit.FunSuite:
     assert(g.onBorder(Position(1, 2)) && !g.isCorner(Position(1, 2)))
 
   test("onBorder and isCorner are false outside the grid"):
-    for p <- Seq(Position(-1, 0), Position(0, 3), Position(3, 3), Position(-1, -1)) do
+    for p <- Seq(
+        Position(-1, 0),
+        Position(0, 3),
+        Position(3, 3),
+        Position(-1, -1)
+      )
+    do
       assert(!g.onBorder(p), p)
       assert(!g.isCorner(p), p)
 
@@ -356,3 +362,96 @@ class GridSuite extends munit.FunSuite:
   test("Mutable: round-trips through freeze"):
     assertEquals(Grid.Mutable.parse(text).freeze, g)
     assertEquals(Grid.Mutable.fromLines(text.linesIterator).freeze, g)
+
+  // flood / region / regionBy / regionsBy
+
+  test("flood: 4-way by default, diagonals opt-in, start always included"):
+    val g = Grid.parse(".#.\n#.#\n.#.")
+    val open = (p: Position) => g(p) == '.'
+    assertEquals(g.flood(Position(1, 1))(open), Set(Position(1, 1)))
+    assertEquals(g.flood(Position(1, 1), diagonals = true)(open).size, 5)
+    assertEquals( // start kept even though it is '#'; pred only gates steps
+      g.flood(Position(0, 1))(open),
+      Set(Position(0, 1), Position(0, 0), Position(0, 2), Position(1, 1))
+    )
+    assertEquals(g.flood(Position(0, 0))(_ => true), g.positions.toSet)
+
+  test("flood: outside start gives empty, never leaves the grid"):
+    val g = Grid.fill(2, 3)('.')
+    assertEquals(g.flood(Position(-1, 0))(_ => true), Set.empty[Position])
+    assertEquals(g.flood(Position(2, 0))(_ => true), Set.empty[Position])
+    assert(
+      g.flood(Position(0, 0), diagonals = true)(_ => true)
+        .forall(g.contains)
+    )
+
+  test("region: touching equal values only"):
+    val g = Grid.parse("AAB\nABB\nCCB\nAAB")
+    assertEquals(
+      g.region(Position(0, 0)),
+      Set(Position(0, 0), Position(0, 1), Position(1, 0))
+    )
+    assertEquals(g.region(Position(0, 2)).size, 5)
+    assertEquals(
+      g.region(Position(3, 0)),
+      Set(Position(3, 0), Position(3, 1))
+    ) // other A island
+    assertEquals(g.region(Position(9, 9)), Set.empty[Position])
+
+  test("regionBy: different values with the same key join, start-independent"):
+    val g = Grid.parse("#X.\n#..\n.X#")
+    val isWall = (c: Char) => c == '#' || c == 'X'
+    assertEquals(
+      g.regionBy(Position(0, 0))(isWall),
+      Set(Position(0, 0), Position(0, 1), Position(1, 0))
+    )
+    for p <- g.positions; q <- g.regionBy(p)(isWall) do
+      assertEquals(g.regionBy(q)(isWall), g.regionBy(p)(isWall), (p, q))
+
+  test("regionsBy: a partition, row-major by first cell"):
+    val g = Grid.parse("AAB\nABB\nCCB\nAAB")
+    val rs = g.regions
+    assertEquals(rs.map(r => g(r.head)), Seq('A', 'B', 'C', 'A'))
+    assertEquals(rs.map(_.size), Seq(3, 5, 2, 2))
+    assertEquals(rs.map(_.size).sum, g.size)
+    assertEquals(rs.flatten.toSet, g.positions.toSet)
+    assertEquals(g.regionsBy(_ => 0), Seq(g.positions.toSet))
+    assertEquals(Grid.parse("").regionsBy(identity), Seq.empty)
+
+  test("flood and regions also work on Mutable"):
+    val m = Grid.Mutable.parse("AAB\nABB")
+    assertEquals(m.region(Position(0, 0)).size, 3)
+    m(1, 1) = 'A'
+    assertEquals(m.region(Position(0, 0)).size, 4)
+
+  test("floodFrom: border seeds fill the outside, not inside a loop"):
+    val g = Grid.parse(".....\n.###.\n.#.#.\n.###.\n.....")
+    val open = (p: Position) => g(p) == '.'
+    val outside = g.floodFrom(g.positions.filter(g.onBorder).filter(open))(open)
+    assertEquals(outside.size, 16)
+    assert(!outside.contains(Position(2, 2)))
+    assertEquals(g.floodFrom(Iterator(Position(-1, 0), Position(2, 2)))(open), Set(Position(2, 2)))
+    assertEquals(g.floodFrom(Nil)(open), Set.empty[Position])
+    for p <- g.positions do assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
+
+  test("region* with diagonals: 8-connected components"):
+    val g = Grid.parse("A.A\n.A.\nA.A")
+    assertEquals(g.region(Position(0, 0)).size, 1)
+    assertEquals(g.region(Position(0, 0), diagonals = true).size, 5)
+    assertEquals(g.regions.size, 9)
+    assertEquals(g.regions(diagonals = true).map(_.size), Seq(5, 4))
+    assertEquals(g.regions(false), g.regions)
+    assertEquals(g.regions(true), g.regionsBy(identity, diagonals = true))
+    assertEquals(g.regionsBy(_ => 0, diagonals = true), Seq(g.positions.toSet))
+    assertEquals(g.regionBy(Position(0, 1), diagonals = true)(_ == '.').size, 4)
+
+  test("painting a flood: the documented Grid and Mutable idioms"):
+    val g = Grid.parse("..#\n.##\n#..")
+    val p = Position(0, 0)
+    val expected = Grid.parse("XX#\nX##\n#..")
+    val painted = g.mutate(m => for q <- g.flood(p)(g(_) == '.') do m(q) = 'X')
+    assertEquals(painted, expected)
+    assertEquals(g, Grid.parse("..#\n.##\n#..")) // original untouched
+    val m = g.toMutable
+    for q <- m.flood(p)(m(_) == '.') do m(q) = 'X'
+    assertEquals(m.freeze, expected)

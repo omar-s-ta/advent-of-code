@@ -98,6 +98,21 @@ trait Graph[V, W] extends Adjacency[V, W]:
   ): Vector[V] =
     Search.dfsFrom(starts)(Graph.kept(this, keep)(_).map(_.vertex))
 
+  /** Vertices reachable from `start` (included), following only edges that pass
+    * `keep`. Order-free: use `dfs` for visit order, `bfs` for distances.
+    */
+  def reachable(
+    start: V,
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W]
+  ): Set[V] =
+    Search.reachable(start)(Graph.kept(this, keep)(_).map(_.vertex))
+
+  def reachableFrom(
+    starts: IterableOnce[V],
+    keep: Edge[V, W] => Boolean = Graph.keepAll[V, W]
+  ): Set[V] =
+    Search.reachableFrom(starts)(Graph.kept(this, keep)(_).map(_.vertex))
+
   /** Always valid: every graph is directed adjacency underneath. Stored graphs
     * reuse their storage; on-the-fly graphs are copied into list storage.
     */
