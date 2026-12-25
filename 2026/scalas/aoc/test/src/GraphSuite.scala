@@ -904,11 +904,17 @@ class GraphSuite extends munit.FunSuite:
     val next = (i: Int) => if i < 5 then Seq(i + 1) else Nil
     assertEquals(Search.reachableFrom(Iterator(0))(next), (0 to 5).toSet)
     assertEquals(Search.reachableFrom(Iterator(3, 0, 3))(next), (0 to 5).toSet)
-    assertEquals(Search.reachableFrom(Iterator.empty[Int])(next), Set.empty[Int])
+    assertEquals(
+      Search.reachableFrom(Iterator.empty[Int])(next),
+      Set.empty[Int]
+    )
 
   test("Search.reachable on a 100k-long chain: no stack overflow"):
     val n = 100_000
-    assertEquals(Search.reachable(0)(i => if i < n then Seq(i + 1) else Nil).size, n + 1)
+    assertEquals(
+      Search.reachable(0)(i => if i < n then Seq(i + 1) else Nil).size,
+      n + 1
+    )
 
   // Graph.reachable / reachableFrom
 

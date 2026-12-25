@@ -430,9 +430,13 @@ class GridSuite extends munit.FunSuite:
     val outside = g.floodFrom(g.positions.filter(g.onBorder).filter(open))(open)
     assertEquals(outside.size, 16)
     assert(!outside.contains(Position(2, 2)))
-    assertEquals(g.floodFrom(Iterator(Position(-1, 0), Position(2, 2)))(open), Set(Position(2, 2)))
+    assertEquals(
+      g.floodFrom(Iterator(Position(-1, 0), Position(2, 2)))(open),
+      Set(Position(2, 2))
+    )
     assertEquals(g.floodFrom(Nil)(open), Set.empty[Position])
-    for p <- g.positions do assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
+    for p <- g.positions do
+      assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
 
   test("region* with diagonals: 8-connected components"):
     val g = Grid.parse("A.A\n.A.\nA.A")
