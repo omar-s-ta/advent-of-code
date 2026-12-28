@@ -5,7 +5,7 @@ class Day09Suite extends munit.FunSuite:
   val sampleOne1 = Input.Sample("sample09-1-1.txt")
   val sampleOne2 = Input.Sample("sample09-1-2.txt")
   val sampleOne3 = Input.Sample("sample09-1-3.txt")
-  val sample2 = Input.Sample("sample09-2.txt")
+  val sampleOne4 = Input.Sample("sample09-1-4.txt")
 
   test("part one"):
     assertEquals(solveOne(sampleOne1), 50104L)
@@ -14,4 +14,8 @@ class Day09Suite extends munit.FunSuite:
     assertEquals(solveOne(input), 7984704548L)
 
   test("part two"):
-    assertEquals(solveTwo(sample2), 0L)
+    assertEquals(solveTwo(sampleOne1), 50104L)
+    assertEquals(solveTwo(sampleOne3), 662985L)
+    assertEquals(solveTwo(sampleOne4), 662985L)
+    assertEquals(solveTwo(sampleOne2), 2663193L)
+    assertEquals(solveTwo(input), 8771038389L)
