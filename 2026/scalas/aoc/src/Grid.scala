@@ -27,6 +27,26 @@ trait GridLike[+T]:
     */
   def values: IndexedSeqView[T]
 
+  /** Dense id of `p` in `0 until size`, row-major (`row * cols + col`): a key
+    * for arrays, bit sets or `DisjointSet` indexed by cell. Throws
+    * `IndexOutOfBoundsException` outside the grid, where the bare formula would
+    * silently alias another cell.
+    * {{{
+    * val paths = DisjointSet.Ints(g.size)
+    * paths.union(g.idOf(p), g.idOf(q))
+    * }}}
+    */
+  final def idOf(p: Position): Int = checkedIndex(p)
+  final def idOf(r: Int, c: Int): Int = checkedIndex(r, c)
+
+  /** Inverse of `idOf`. Throws `IndexOutOfBoundsException` outside
+    * `0 until size`.
+    */
+  final def positionOf(id: Int): Position =
+    if id < 0 || id >= size then
+      throw IndexOutOfBoundsException(s"id $id outside 0 until $size")
+    position(id)
+
   /** Unchecked read of the 1D storage; callers guarantee `0 <= i < size`. */
   protected def at(i: Int): T
 
@@ -137,12 +157,19 @@ trait GridLike[+T]:
   def neighbours8(p: Position): Seq[Position] =
     GridLike.dirs8.map(p + _).filter(contains)
 
+  // Connectivity. Two kinds of question, each for one start or for all groups:
+  //   per-cell rule (may I enter q?)     flood / floodFrom   regions, regionsBy, regionsWhere
+  //   pairwise link (do p and q join?)   Search.reachable    components
+  // All are read-only; see the trait doc for writing the results back.
+
   /** Cells reachable from `start` by stepping into cells that pass `pred`,
     * 4-way unless `diagonals`. Read-only: returns positions, changes nothing.
     * `start` is included even if `!pred(start)`; outside the grid gives
     * `Set.empty` (unlike `apply`, which throws).
     * {{{
-    * g.flood(p)(g(_) != '#')                         // open area around p
+    * g.flood(p)(g(_) != '#')                  // open area around p
+    * g.flood(p)(q => g(q) == g(p))            // p's same-value region
+    * g.flood(p)(q => key(q) == key(p))        // p's region by a key
     *
     * // paint it: Grid returns a new grid, Mutable writes in place
     * val painted = g.mutate(m => for q <- g.flood(p)(g(_) == '.') do m(q) = 'X')
@@ -174,43 +201,77 @@ trait GridLike[+T]:
       val neighbours = if diagonals then neighbours8(p) else neighbours4(p)
       neighbours.filter(pred)
 
-  /** Cells connected to `start` with the same value. Empty if outside. */
-  def region(start: Position, diagonals: Boolean = false): Set[Position] =
-    regionBy(start, diagonals)(identity)
-
-  /** Cells connected to `start` whose `key` equals the start's. Different
-    * values with the same key join; any cell of a region gives the same region.
-    * Empty if outside.
+  /** Splits `starts` into groups of touching cells, joining `p` and a neighbour
+    * `q` when `linked(p, q)`; ordered by each group's first start. The general
+    * form behind `regions*`: use it when joining depends on both cells, not on
+    * each one alone.
+    *
+    * `linked` must be symmetric (`linked(p, q) == linked(q, p)`), otherwise a
+    * cell can land in several groups. Groups also grow through cells not in
+    * `starts` if `linked` lets them; starts outside the grid are skipped.
+    * {{{
+    * // pipes that point at each other; a per-cell rule can't see this
+    * g.components(g.findAll(isPipe)): (p, q) =>
+    *   p.directionTo(q).exists(d => ends(g(p))(d) && ends(g(q))(d.opposite))
+    * }}}
     */
-  def regionBy[K](start: Position, diagonals: Boolean = false)(
-    key: T => K
-  ): Set[Position] =
-    if !contains(start) then Set.empty
-    else
-      val k = key(apply(start))
-      flood(start, diagonals)(p => key(apply(p)) == k)
+  def components(starts: IterableOnce[Position], diagonals: Boolean = false)(
+    linked: (Position, Position) => Boolean
+  ): Seq[Set[Position]] =
+    Search.components(starts.iterator.filter(contains)): p =>
+      val neighbours = if diagonals then neighbours8(p) else neighbours4(p)
+      neighbours.filter(linked(p, _))
+
+  /** `components` over every cell, 4-way. For 8-way:
+    * `g.components(diagonals = true)(linked)`; for a subset of cells, pass the
+    * starts: `g.components(cells)(linked)`.
+    * {{{
+    * g.components((p, q) => linkedPipes(p, q))
+    * }}}
+    */
+  def components(linked: (Position, Position) => Boolean): Seq[Set[Position]] =
+    components(diagonals = false)(linked)
+
+  /** `components` over every cell, 8-way if `diagonals`. */
+  def components(diagonals: Boolean)(
+    linked: (Position, Position) => Boolean
+  ): Seq[Set[Position]] =
+    components(positions, diagonals)(linked)
 
   /** Every same-value 4-way region; each cell in exactly one, ordered by first
-    * cell (row-major).
+    * cell (row-major). For one cell's region: `g.flood(p)(q => g(q) == g(p))`.
     */
   def regions: Seq[Set[Position]] = regions(diagonals = false)
 
   /** `regions`, 8-way if `diagonals`. */
   def regions(diagonals: Boolean): Seq[Set[Position]] =
-    regionsBy(identity, diagonals)
+    regionsBy(apply(_), diagonals)
 
-  /** Every `key` region; each cell in exactly one, ordered by first cell. */
+  /** Every region of touching cells with equal `key`; each cell in exactly one,
+    * ordered by first cell (row-major). The key sees the position, so it can
+    * use the value (`p => isWall(g(p))`) or the place (`_.row < 5`). Different
+    * values with the same key join.
+    */
   def regionsBy[K](
-    key: T => K,
+    key: Position => K,
     diagonals: Boolean = false
   ): Seq[Set[Position]] =
-    val seen = mutable.HashSet.empty[Position]
-    val out = Seq.newBuilder[Set[Position]]
-    for p <- positions if !seen(p) do
-      val rg = regionBy(p, diagonals)(key)
-      seen ++= rg
-      out += rg
-    out.result()
+    components(positions, diagonals)((p, q) => key(p) == key(q))
+
+  /** Groups of touching cells that pass `pred`; cells failing it belong to no
+    * group and separate the others. Ordered by first cell (row-major).
+    * {{{
+    * g.regionsWhere(g(_) != '.')          // islands of non-empty cells
+    * g.regionsWhere(g(_) == '#', true)    // 8-way blobs of '#'
+    * }}}
+    * `pred` sees one cell at a time: touching cells join even if they don't
+    * "connect" in your puzzle's sense. For that, use `components`.
+    */
+  def regionsWhere(
+    pred: Position => Boolean,
+    diagonals: Boolean = false
+  ): Seq[Set[Position]] =
+    components(positions.filter(pred), diagonals)((_, q) => pred(q))
 
   /** First matching position in row-major order; stops at the first match. */
   def find(pred: T => Boolean): Option[Position] =

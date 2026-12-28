@@ -363,7 +363,7 @@ class GridSuite extends munit.FunSuite:
     assertEquals(Grid.Mutable.parse(text).freeze, g)
     assertEquals(Grid.Mutable.fromLines(text.linesIterator).freeze, g)
 
-  // flood / region / regionBy / regionsBy
+  // flood / floodFrom / components / regions*
 
   test("flood: 4-way by default, diagonals opt-in, start always included"):
     val g = Grid.parse(".#.\n#.#\n.#.")
@@ -385,28 +385,31 @@ class GridSuite extends munit.FunSuite:
         .forall(g.contains)
     )
 
-  test("region: touching equal values only"):
+  test("one cell's region is flood with an equality predicate"):
     val g = Grid.parse("AAB\nABB\nCCB\nAAB")
+    val regionOf = (p: Position) => g.flood(p)(q => g(q) == g(p))
     assertEquals(
-      g.region(Position(0, 0)),
+      regionOf(Position(0, 0)),
       Set(Position(0, 0), Position(0, 1), Position(1, 0))
     )
-    assertEquals(g.region(Position(0, 2)).size, 5)
+    assertEquals(regionOf(Position(0, 2)).size, 5)
     assertEquals(
-      g.region(Position(3, 0)),
+      regionOf(Position(3, 0)),
       Set(Position(3, 0), Position(3, 1))
     ) // other A island
-    assertEquals(g.region(Position(9, 9)), Set.empty[Position])
-
-  test("regionBy: different values with the same key join, start-independent"):
-    val g = Grid.parse("#X.\n#..\n.X#")
-    val isWall = (c: Char) => c == '#' || c == 'X'
     assertEquals(
-      g.regionBy(Position(0, 0))(isWall),
-      Set(Position(0, 0), Position(0, 1), Position(1, 0))
-    )
-    for p <- g.positions; q <- g.regionBy(p)(isWall) do
-      assertEquals(g.regionBy(q)(isWall), g.regionBy(p)(isWall), (p, q))
+      regionOf(Position(9, 9)),
+      Set.empty[Position]
+    ) // outside: no throw
+    for r <- g.regions; p <- r do assertEquals(regionOf(p), r, p)
+
+  test("regionsBy: different values with the same key join, start-independent"):
+    val g = Grid.parse("#X.\n#..\n.X#")
+    val isWall = (p: Position) => g(p) == '#' || g(p) == 'X'
+    val rs = g.regionsBy(isWall)
+    assertEquals(rs.head, Set(Position(0, 0), Position(0, 1), Position(1, 0)))
+    for r <- rs; p <- r do
+      assertEquals(g.flood(p)(q => isWall(q) == isWall(p)), r, p)
 
   test("regionsBy: a partition, row-major by first cell"):
     val g = Grid.parse("AAB\nABB\nCCB\nAAB")
@@ -416,13 +419,13 @@ class GridSuite extends munit.FunSuite:
     assertEquals(rs.map(_.size).sum, g.size)
     assertEquals(rs.flatten.toSet, g.positions.toSet)
     assertEquals(g.regionsBy(_ => 0), Seq(g.positions.toSet))
-    assertEquals(Grid.parse("").regionsBy(identity), Seq.empty)
+    assertEquals(Grid.parse("").regionsBy(_ => 0), Seq.empty)
 
   test("flood and regions also work on Mutable"):
     val m = Grid.Mutable.parse("AAB\nABB")
-    assertEquals(m.region(Position(0, 0)).size, 3)
+    assertEquals(m.flood(Position(0, 0))(m(_) == 'A').size, 3)
     m(1, 1) = 'A'
-    assertEquals(m.region(Position(0, 0)).size, 4)
+    assertEquals(m.flood(Position(0, 0))(m(_) == 'A').size, 4)
 
   test("floodFrom: border seeds fill the outside, not inside a loop"):
     val g = Grid.parse(".....\n.###.\n.#.#.\n.###.\n.....")
@@ -438,16 +441,19 @@ class GridSuite extends munit.FunSuite:
     for p <- g.positions do
       assertEquals(g.flood(p)(open), g.floodFrom(Seq(p))(open), p)
 
-  test("region* with diagonals: 8-connected components"):
+  test("regions* with diagonals: 8-connected components"):
     val g = Grid.parse("A.A\n.A.\nA.A")
-    assertEquals(g.region(Position(0, 0)).size, 1)
-    assertEquals(g.region(Position(0, 0), diagonals = true).size, 5)
+    assertEquals(g.flood(Position(0, 0))(g(_) == 'A').size, 1)
+    assertEquals(g.flood(Position(0, 0), diagonals = true)(g(_) == 'A').size, 5)
     assertEquals(g.regions.size, 9)
     assertEquals(g.regions(diagonals = true).map(_.size), Seq(5, 4))
     assertEquals(g.regions(false), g.regions)
-    assertEquals(g.regions(true), g.regionsBy(identity, diagonals = true))
+    assertEquals(g.regions(true), g.regionsBy(g(_), diagonals = true))
     assertEquals(g.regionsBy(_ => 0, diagonals = true), Seq(g.positions.toSet))
-    assertEquals(g.regionBy(Position(0, 1), diagonals = true)(_ == '.').size, 4)
+    assertEquals(
+      g.regionsBy(g(_) == '.', diagonals = true).map(_.size),
+      Seq(5, 4)
+    ) // A's first: (0,0)
 
   test("painting a flood: the documented Grid and Mutable idioms"):
     val g = Grid.parse("..#\n.##\n#..")
@@ -459,3 +465,116 @@ class GridSuite extends munit.FunSuite:
     val m = g.toMutable
     for q <- m.flood(p)(m(_) == '.') do m(q) = 'X'
     assertEquals(m.freeze, expected)
+
+  test("regionsBy: the key can use the position, not just the value"):
+    val g = Grid.fill(4, 4)('.')
+    val halves = g.regionsBy(_.row < 2)
+    assertEquals(halves.map(_.size), Seq(8, 8))
+    val quadrants = g.regionsBy(p => (p.row / 2, p.col / 2))
+    assertEquals(quadrants.size, 4)
+    assert(quadrants.forall(_.size == 4))
+    // value and place together: same letter, split by a column cut
+    val h = Grid.parse("AAAA\nAAAA")
+    assertEquals(h.regionsBy(p => (h(p), p.col < 2)).map(_.size), Seq(4, 4))
+
+  test("regionsWhere: only cells passing pred, failing cells separate"):
+    val g = Grid.parse("AB.\n..C\nDD.")
+    val filled = (p: Position) => g(p) != '.'
+    assertEquals(g.regionsWhere(filled).map(_.size), Seq(2, 1, 2)) // AB, C, DD
+    assert(g.regionsWhere(filled).flatten.forall(filled))
+    assertEquals(
+      g.regionsWhere(filled, diagonals = true).map(_.size),
+      Seq(5)
+    ) // C touches B and D diagonally
+    assertEquals(g.regionsWhere(_ => false), Seq.empty)
+    assertEquals(g.regionsWhere(_ => true), Seq(g.positions.toSet))
+    // same as grouping by the predicate and keeping the `true` groups
+    assertEquals(
+      g.regionsWhere(filled),
+      g.regionsBy(filled).filter(r => filled(r.head))
+    )
+
+  test("components: pairwise links, e.g. pipes that point at each other"):
+    import Direction.*
+    val ends: Char => Set[Direction] = {
+      case 'F' => Set(Down, Right); case '-' => Set(Left, Right);
+      case '7' => Set(Down, Left)
+      case '|' => Set(Up, Down); case 'L'    => Set(Up, Right);
+      case 'J' => Set(Up, Left)
+      case _   => Set.empty
+    }
+    val g = Grid.parse(
+      "F7\nLJ\nF7\nLJ"
+    ) // two loops stacked: J/F touch but don't link
+    val isPipe = (p: Position) => ends(g(p)).nonEmpty
+    val linked = (p: Position, q: Position) =>
+      p.directionTo(q).exists(d => ends(g(p))(d) && ends(g(q))(d.opposite))
+    assertEquals(
+      g.components(g.positions.filter(isPipe))(linked).map(_.size),
+      Seq(4, 4)
+    )
+    assertEquals(
+      g.regionsWhere(isPipe).map(_.size),
+      Seq(8)
+    ) // per-cell pred can't see links
+    assertEquals(g.components(Seq(Position(9, 9)))(linked), Seq.empty)
+
+  test("components: regions* are special cases"):
+    val g = Grid.parse("AB.\n..C\nDD.")
+    val filled = (p: Position) => g(p) != '.'
+    assertEquals(
+      g.regionsWhere(filled),
+      g.components(g.positions.filter(filled))((_, q) => filled(q))
+    )
+    assertEquals(g.regions, g.components(g.positions)((p, q) => g(p) == g(q)))
+
+  test("components(linked): every cell, all call shapes compile"):
+    val g = Grid.parse("AB.\n..C\nDD.")
+    val same = (p: Position, q: Position) => g(p) == g(q)
+    assertEquals(g.components(same), g.regions)
+    assertEquals(g.components((p, q) => g(p) == g(q)), g.regions)
+    assertEquals(
+      g.components: (p, q) =>
+        g(p) == g(q),
+      g.regions
+    )
+    assertEquals(
+      g.components(g.positions)(same),
+      g.components(same)
+    ) // starts form still resolves
+    assertEquals(Grid.parse("").components(same), Seq.empty)
+
+  test("components(diagonals)(linked): 8-way over every cell"):
+    val g = Grid.parse("A.A\n.A.\nA.A")
+    val same = (p: Position, q: Position) => g(p) == g(q)
+    assertEquals(
+      g.components(diagonals = true)(same),
+      g.regions(diagonals = true)
+    )
+    assertEquals(g.components(true)(same).map(_.size), Seq(5, 4))
+    assertEquals(g.components(false)(same), g.components(same))
+    assertEquals(
+      g.components(diagonals = true)(same),
+      g.components(g.positions, diagonals = true)(same)
+    )
+
+  test("idOf / positionOf: row-major, inverse, checked"):
+    val g = Grid.fill(3, 4)('.')
+    assertEquals(g.idOf(Position(0, 0)), 0)
+    assertEquals(g.idOf(Position(1, 2)), 6)
+    assertEquals(g.positions.map(g.idOf).toVector, (0 until g.size).toVector)
+    for i <- 0 until g.size do assertEquals(g.idOf(g.positionOf(i)), i)
+    intercept[IndexOutOfBoundsException](
+      g.idOf(Position(0, 4))
+    ) // would alias (1, 0)
+    intercept[IndexOutOfBoundsException](g.idOf(Position(-1, 0)))
+    for p <- g.positions do assertEquals(g.idOf(p.row, p.col), g.idOf(p))
+    intercept[IndexOutOfBoundsException](g.idOf(0, 4))
+    intercept[IndexOutOfBoundsException](g.idOf(3, 0))
+    intercept[IndexOutOfBoundsException](g.positionOf(12))
+    intercept[IndexOutOfBoundsException](g.positionOf(-1))
+    val m = g.toMutable
+    assertEquals(m.idOf(Position(2, 3)), 11)
+    val ds = DisjointSet.Ints(g.size)
+    ds.union(g.idOf(Position(0, 0)), g.idOf(Position(2, 3)))
+    assert(ds.connected(0, 11))

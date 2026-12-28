@@ -931,3 +931,15 @@ class GraphSuite extends munit.FunSuite:
     )
     assertEquals(line.reachableFrom(Seq(7, 4), _.to != 6), Set(4, 5, 7, 8, 9))
     assertEquals(line.reachableFrom(Iterator(2)), line.bfsFrom(Seq(2)).keySet)
+
+  test("Search.components: groups of a symmetric graph, starts read once"):
+    val in = (1 to 6).toSet
+    assertEquals(
+      Search.components(1 to 6)(n => Seq(n - 2, n + 2).filter(in)),
+      Seq(Set(1, 3, 5), Set(2, 4, 6))
+    )
+    assertEquals(
+      Search.components(Iterator(1, 1, 2))(_ => Nil),
+      Seq(Set(1), Set(2))
+    )
+    assertEquals(Search.components(Iterator.empty[Int])(_ => Nil), Seq.empty)

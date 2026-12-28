@@ -25,9 +25,14 @@ object Search:
       neighbours(state).iterator.foreach(visit(depth + 1))
     distances.toMap
 
+  /** Every state reachable from `start`, including `start`. Order-free: use
+    * `dfs` for visit order, `bfs` for distances. Breadth-first, so memory
+    * stays near the frontier size, not the graph size.
+    */
   def reachable[S](start: S)(neighbours: S => IterableOnce[S]): Set[S] =
     reachableFrom(Iterable(start))(neighbours)
 
+  /** `reachable` from several starts at once; `starts` is read once. */
   def reachableFrom[S](starts: IterableOnce[S])(
     neighbours: S => IterableOnce[S]
   ): Set[S] =
@@ -37,6 +42,29 @@ object Search:
       neighbours(queue.dequeue()).iterator.foreach: neighbour =>
         if seen.add(neighbour) then queue.enqueue(neighbour)
     seen.toSet
+
+  /** Splits `starts` into groups that reach each other, ordered by each
+    * group's first start: `reachable` from every start not yet grouped.
+    * `neighbours` must be symmetric (b in n(a) iff a in n(b)), otherwise
+    * groups can overlap. Groups also include states outside `starts` that
+    * `neighbours` leads to.
+    * {{{
+    * val in = (1 to 6).toSet
+    * Search.components(1 to 6)(n => Seq(n - 2, n + 2).filter(in))
+    * // Seq(Set(1, 3, 5), Set(2, 4, 6))
+    * }}}
+    */
+  def components[S](starts: IterableOnce[S])(
+    neighbours: S => IterableOnce[S]
+  ): Seq[Set[S]] =
+    val seen = mutable.HashSet.empty[S]
+    val out = Seq.newBuilder[Set[S]]
+    starts.iterator.foreach: state =>
+      if !seen(state) then
+        val group = reachable(state)(neighbours)
+        seen ++= group
+        out += group
+    out.result()
 
   def dfs[S](start: S)(neighbours: S => IterableOnce[S]): Vector[S] =
     dfsFrom(Iterable(start))(neighbours)
