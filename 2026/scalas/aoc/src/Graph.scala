@@ -477,7 +477,7 @@ object Graph:
   def explore[V, W](start: V)(
     neighbours: V => IterableOnce[Neighbour[V, W]]
   ): Directed[V, W] =
-    exploreFrom(Iterable(start))(neighbours)
+    exploreFrom(Iterable.single(start))(neighbours)
 
   def exploreFrom[V, W](starts: IterableOnce[V])(
     neighbours: V => IterableOnce[Neighbour[V, W]]

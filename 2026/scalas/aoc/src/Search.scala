@@ -4,7 +4,7 @@ object Search:
   def bfs[S](start: S, maxDepthOpt: Option[Int] = None)(
     neighbours: S => IterableOnce[S]
   ): Map[S, Int] =
-    bfsFrom(Iterable(start), maxDepthOpt)(neighbours)
+    bfsFrom(Iterable.single(start), maxDepthOpt)(neighbours)
 
   def bfsFrom[S](starts: IterableOnce[S], maxDepthOpt: Option[Int] = None)(
     neighbours: S => IterableOnce[S]
@@ -30,7 +30,7 @@ object Search:
     * stays near the frontier size, not the graph size.
     */
   def reachable[S](start: S)(neighbours: S => IterableOnce[S]): Set[S] =
-    reachableFrom(Iterable(start))(neighbours)
+    reachableFrom(Iterable.single(start))(neighbours)
 
   /** `reachable` from several starts at once; `starts` is read once. */
   def reachableFrom[S](starts: IterableOnce[S])(
@@ -67,7 +67,7 @@ object Search:
     out.result()
 
   def dfs[S](start: S)(neighbours: S => IterableOnce[S]): Vector[S] =
-    dfsFrom(Iterable(start))(neighbours)
+    dfsFrom(Iterable.single(start))(neighbours)
 
   def dfsFrom[S](starts: IterableOnce[S])(
     neighbours: S => IterableOnce[S]
@@ -87,7 +87,7 @@ object Search:
   def dijkstra[S, W: Numeric](start: S)(
     neighbours: (S => IterableOnce[Neighbour[S, NonNegative[W]]])
   ): Map[S, NonNegative[W]] =
-    dijkstraFrom(Iterable(start))(neighbours)
+    dijkstraFrom(Iterable.single(start))(neighbours)
 
   def dijkstraFrom[S, W: Numeric](starts: IterableOnce[S])(
     neighbours: S => IterableOnce[Neighbour[S, NonNegative[W]]]
@@ -118,7 +118,7 @@ object Search:
   )(isGoal: S => Boolean, heuristic: S => NonNegative[W])(
     neighbours: S => IterableOnce[Neighbour[S, NonNegative[W]]]
   ): Option[NonNegative[W]] =
-    aStarFrom(Iterable(start))(isGoal, heuristic)(neighbours)
+    aStarFrom(Iterable.single(start))(isGoal, heuristic)(neighbours)
 
   def aStarFrom[S, W: Numeric](
     starts: IterableOnce[S]
