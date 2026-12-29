@@ -65,11 +65,14 @@ object Day08 extends Day:
 
   extension (input: Input)
     def parse: (String, Int, Int) =
-      val lines = input.nonEmptyLines
-      val seed = lines.next().split(' ').last
-      val start = lines.next().split(' ').last.toInt
-      val size = lines.next().split(' ').last.toInt
-      (seed, start, size)
+      input.nonEmptyLines match
+        case Vector(
+              s"Seed: $seed",
+              s"Password start: $start",
+              s"Password length: $size"
+            ) =>
+          (seed, start.toInt, size.toInt)
+        case other => throw IllegalArgumentException(s"bad input: $other")
   end extension
 
   @main def runDay08: Unit = run("day08.txt")

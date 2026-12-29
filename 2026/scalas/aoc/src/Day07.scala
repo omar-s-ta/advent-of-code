@@ -33,7 +33,7 @@ object Day07 extends Day:
 
   def solveTwo(input: Input): OutputTwo =
     val wanted = input.pick("SHOVEL", "X")
-    val exprs = input.nonEmptyLines.map(_.asExpr).toSeq
+    val exprs = input.nonEmptyLines.map(_.asExpr)
     def solveAxis(axis: Vec2 => Double): Double =
       val solutions = LinearSystem
         .solve(exprs.map((variable, expr) => expr.equation(variable, axis)))

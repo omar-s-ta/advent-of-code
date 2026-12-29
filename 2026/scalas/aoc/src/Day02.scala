@@ -34,13 +34,13 @@ object Day02 extends Day:
     program.flatMap(Color(_))
 
   def solveOne(input: Input): OutputOne =
-    colors(input.asLine)
+    colors(input.raw)
       .foldLeft(Robot.Init): (robot, nextColor) =>
         robot.walkTo(nextColor)
       .walked
 
   def solveTwo(input: Input): OutputTwo =
-    val all = colors(input.asLine)
+    val all = colors(input.raw)
     val distinct = all.toSet
     val path = Color.Red :: (distinct - Color.Red).toList.sortBy(-_.ordinal)
     val transitions = path.zip(path.tail).map((f, t) => f.distance(t)).sum

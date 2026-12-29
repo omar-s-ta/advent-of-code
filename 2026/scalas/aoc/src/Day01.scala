@@ -9,10 +9,7 @@ object Day01 extends Day:
     solve(input)
 
   private def solve(input: Input)(using ordering: Ordering[Int]): Long =
-    val freq = input.nonEmptyLines
-      .map(_.toInt)
-      .toList
-      .groupMapReduce(identity)(_ => 1)(_ + _)
+    val freq = input.nonEmptyLines.groupMapReduce(_.toInt)(_ => 1)(_ + _)
 
     freq.keys.toList.sorted
       .sortBy(freq)

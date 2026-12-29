@@ -452,7 +452,7 @@ object Grid:
     * here, use `parse` for raw text.
     */
   def fromLines[T](lines: IterableOnce[String])(f: Char => T): Grid[T] =
-    val ls = lines.iterator.toVector
+    val ls = Vector.from(lines)
     val rows = ls.size
     val cols = ls.headOption.fold(0)(_.length)
     require(ls.forall(_.length == cols), "ragged lines")

@@ -41,7 +41,7 @@ class GridSuite extends munit.FunSuite:
     assertEquals(digits(1, 0), 3)
     assertEquals(digits.mkString(), "12\n34")
 
-  test("fromLines: accepts an Iterator, like Input.lines"):
+  test("fromLines: accepts a single-pass Iterator"):
     assertEquals(Grid.fromLines(text.linesIterator), g)
 
   test("toString: size header, then the cells"):

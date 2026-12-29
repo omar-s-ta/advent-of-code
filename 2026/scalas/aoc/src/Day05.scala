@@ -5,11 +5,11 @@ object Day05 extends Day:
   val N = 10000
 
   def solveOne(input: Input): OutputOne =
-    val buttons = input.asLine.split(' ').toSeq
+    val buttons = input.raw.split(' ').toSeq
     Search.bfs(0, Some(3))(n => buttons.map(_.parse(n))).keys.sum
 
   def solveTwo(input: Input): OutputTwo =
-    val buttons = input.asLine.split(' ').toSeq
+    val buttons = input.raw.split(' ').toSeq
     Search
       .bfs(0): n =>
         buttons.map(_.parse(n)).filter(_ < N)
