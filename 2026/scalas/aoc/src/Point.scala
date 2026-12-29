@@ -39,7 +39,4 @@ object Point:
       flipped <- Seq(false, true)
       turns <- 0 until 4
     yield point =>
-      Iterator
-        .iterate(if flipped then point.flipX else point)(_.turnRight)
-        .drop(turns)
-        .next()
+      Iterate.times(if flipped then point.flipX else point, turns)(_.turnRight)

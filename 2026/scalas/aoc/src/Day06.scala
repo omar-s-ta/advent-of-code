@@ -1,5 +1,3 @@
-import scala.collection.mutable
-
 object Day06 extends Day:
   type OutputOne = Int
   type OutputTwo = Point
@@ -13,12 +11,10 @@ object Day06 extends Day:
       Graph.undirected(edges, distinct = true)
 
   def solveOne(input: Input): OutputOne =
-    Iterator
-      .unfold(Option(input.buildGraph)): graph =>
-        graph.map(g => g -> g.withoutCorners)
-      .find(_.vertices.size == 1)
-      .map(_.vertices.head)
-      .get
+    Iterate
+      .terminal(input.buildGraph)(_.withoutCorners)
+      .vertices
+      .head
 
   def solveTwo(input: Input): OutputTwo =
     val defaults = input.pick(Defaults.sample, Defaults.real)
@@ -37,7 +33,7 @@ object Day06 extends Day:
       graph.vertices
         .find(graph.isCorner)
         .map: corner =>
-          val notCentered = graph.dfs(corner, e => !graph.isCenter(e.to)).toSet
+          val notCentered = graph.reachable(corner, e => !graph.isCenter(e.to))
           graph.filterVertices(v => !notCentered(v))
 
     def points: Int => Point =

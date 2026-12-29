@@ -1,4 +1,4 @@
-import scala.collection.{IndexedSeqView, View, mutable}
+import scala.collection.{IndexedSeqView, View}
 import scala.reflect.ClassTag
 
 /** Read-only API shared by `Grid` and `Grid.Mutable`: a `rows` × `cols` 2D
@@ -380,10 +380,9 @@ final case class Grid[T] private (
     for
       flipped <- Seq(false, true)
       turns <- 0 until 4
-    yield Iterator
-      .iterate(if flipped then flipLeftRight else this)(_.turnRight)
-      .drop(turns)
-      .next()
+    yield Iterate.times(if flipped then flipLeftRight else this, turns)(
+      _.turnRight
+    )
 
   /** Independent mutable copy: writes to it never affect this grid. */
   def toMutable(using ClassTag[T]): Grid.Mutable[T] =
