@@ -1,0 +1,13 @@
+.{
+    .name = .aoc,
+    .version = "0.0.0",
+    .fingerprint = 0x808a3f8fc72491b8,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{
+        "aoc.zig",
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
