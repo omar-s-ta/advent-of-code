@@ -305,7 +305,7 @@ object GridLike:
   private val dirs8: Vector[Direction8] = Direction8.values.toVector
 
 /** Immutable grid backed by a `Vector`. Every update returns a new grid; for
-  * many updates in a row, use `mutate` or `toMutable`.
+  * many updates in a row, use `mutate`, `withMutable`, or `toMutable`.
   *
   * Build with `Grid.parse`, `fromLines`, `fromRows`, `fill`, `tabulate`, or
   * `from`. The constructor is private and checks the shape, so a grid with
@@ -388,6 +388,16 @@ final case class Grid[T] private (
   def toMutable(using ClassTag[T]): Grid.Mutable[T] =
     Grid.Mutable.from(rows, cols, grid)
 
+  /** Runs `f` on an independent mutable copy and returns `f`'s result directly,
+    * without freezing back to `Grid`. This grid is unchanged.
+    * {{{
+    * val loops = candidates.count: wall =>
+    *   g.withMutable { m => m(wall) = '#'; causesLoop(m) }
+    * }}}
+    */
+  def withMutable[R](using ClassTag[T])(f: Grid.Mutable[T] => R): R =
+    f(toMutable)
+
   /** Batch edit: runs `f` on a mutable copy and returns the result frozen. This
     * grid is unchanged.
     * {{{
@@ -397,9 +407,9 @@ final case class Grid[T] private (
     * }}}
     */
   def mutate(using ClassTag[T])(f: Grid.Mutable[T] => Unit): Grid[T] =
-    val g = toMutable
-    f(g)
-    g.freeze
+    withMutable: g =>
+      f(g)
+      g.freeze
 
 end Grid
 
@@ -447,15 +457,25 @@ object Grid:
       Vector.tabulate(rows * cols)(i => f(Position(i / cols, i % cols)))
     )
 
+  private def checkedLines(
+    lines: IterableOnce[String]
+  ): (Vector[String], Int, Int) =
+    val ls = Vector.from(lines)
+    val rows = ls.size
+    val cols = ls.headOption.fold(0)(_.length)
+    require(ls.forall(_.length == cols), "ragged lines")
+    (ls, rows, cols)
+
+  private def trimmedLines(text: String): Vector[String] =
+    val all = text.linesIterator.toVector
+    all.take(all.lastIndexWhere(_.nonEmpty) + 1)
+
   /** One row per line, each `Char` mapped by `f`. Accepts `Input.lines`
     * directly. Throws on ragged lines; trailing blank lines are not dropped
     * here, use `parse` for raw text.
     */
   def fromLines[T](lines: IterableOnce[String])(f: Char => T): Grid[T] =
-    val ls = Vector.from(lines)
-    val rows = ls.size
-    val cols = ls.headOption.fold(0)(_.length)
-    require(ls.forall(_.length == cols), "ragged lines")
+    val (ls, rows, cols) = checkedLines(lines)
     from(rows, cols, ls.flatMap(_.map(f)))
 
   def fromLines(lines: IterableOnce[String]): Grid[Char] =
@@ -465,8 +485,7 @@ object Grid:
     * lines. Spaces inside lines are kept as cells.
     */
   def parse[T](text: String)(f: Char => T): Grid[T] =
-    val all = text.linesIterator.toVector
-    fromLines(all.take(all.lastIndexWhere(_.nonEmpty) + 1))(f)
+    fromLines(trimmedLines(text))(f)
 
   def parse(text: String): Grid[Char] =
     parse(text)(identity[Char])
@@ -524,9 +543,8 @@ object Grid:
     def freeze: Grid[T] = Grid(rows, cols, grid.toVector)
   end Mutable
 
-  /** Same factories as `Grid`. `fill`, `tabulate`, and `from` write straight
-    * into an `Array`; `parse`, `fromLines`, and `fromRows` go through `Grid` so
-    * the ragged-input checks live in one place.
+  /** Same factories as `Grid`. `fill`, `tabulate`, `from`, `fromLines`, and
+    * `parse` write straight into an `Array`; `fromRows` goes through `Grid`.
     */
   object Mutable:
     /** Builds from cells in row-major order. Throws if the count is not
@@ -563,18 +581,28 @@ object Grid:
     def fromRows[T: ClassTag](rows: Array[Array[T]]): Mutable[T] =
       Grid.fromRows(rows).toMutable
 
-    /** See `Grid.fromLines`. */
+    /** See `Grid.fromLines`. Writes straight into an `Array` without an
+      * intermediate `Grid`.
+      */
     def fromLines[T: ClassTag](lines: IterableOnce[String])(
       f: Char => T
     ): Mutable[T] =
-      Grid.fromLines(lines)(f).toMutable
+      val (ls, rows, cols) = checkedLines(lines)
+      val arr = new Array[T](rows * cols)
+      var i = 0
+      for line <- ls; c <- 0 until cols do
+        arr(i) = f(line.charAt(c))
+        i += 1
+      Mutable(rows, cols, arr)
 
     def fromLines(lines: IterableOnce[String]): Mutable[Char] =
       fromLines(lines)(identity[Char])
 
-    /** See `Grid.parse`. */
+    /** See `Grid.parse`. Writes straight into an `Array` without an
+      * intermediate `Grid`.
+      */
     def parse[T: ClassTag](text: String)(f: Char => T): Mutable[T] =
-      Grid.parse(text)(f).toMutable
+      fromLines(trimmedLines(text))(f)
 
     def parse(text: String): Mutable[Char] =
       parse(text)(identity[Char])

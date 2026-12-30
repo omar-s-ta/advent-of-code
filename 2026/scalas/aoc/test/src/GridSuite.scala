@@ -323,13 +323,23 @@ class GridSuite extends munit.FunSuite:
     chars.fill('#')
     assertEquals(chars.mkString(), "##")
 
-  test("mutate: edits a copy, original unchanged"):
+  test("mutate and withMutable: edit fresh copies, original unchanged"):
     val h = g.mutate { m =>
       m(1, 1) = '.'
       m.swap(Position(0, 0), Position(0, 1))
     }
     assertEquals(h.mkString(), ".##\n...\n..#")
     assertEquals(g.mkString(), text)
+
+    // repeated trials each start from untouched `g` and return any R directly
+    val counts = g.positions.map: p =>
+      g.withMutable { m =>
+        m(p) = '#'
+        m.count(_ == '#')
+      }
+    assertEquals(counts.toVector, Vector(3, 4, 3, 4, 4, 4, 4, 4, 3))
+    assertEquals(g.mkString(), text)
+    assertEquals(Grid.parse("").withMutable(_.size), 0)
 
   test("Mutable: tabulate matches Grid.tabulate, rejects negative sizes"):
     val f = (p: Position) => p.row * 10 + p.col
@@ -359,9 +369,18 @@ class GridSuite extends munit.FunSuite:
     src(0)(1) = 7
     assertEquals(m(0, 1), 2)
 
-  test("Mutable: round-trips through freeze"):
+  test("Mutable: round-trips through freeze, maps chars, rejects ragged lines"):
     assertEquals(Grid.Mutable.parse(text).freeze, g)
     assertEquals(Grid.Mutable.fromLines(text.linesIterator).freeze, g)
+    assertEquals(
+      Grid.Mutable.parse("12\r\n34\n\n")(_.asDigit).freeze,
+      Grid.from(2, 2, Seq(1, 2, 3, 4))
+    )
+    assert(Grid.Mutable.parse("").isEmpty)
+    assert(Grid.Mutable.fromLines(Nil).isEmpty)
+    assertEquals(Grid.Mutable.parse("a \nb ").col(1), IndexedSeq(' ', ' '))
+    intercept[IllegalArgumentException](Grid.Mutable.fromLines(Seq("ab", "c")))
+    intercept[IllegalArgumentException](Grid.Mutable.parse("ab\nc"))
 
   // flood / floodFrom / components / regions*
 
