@@ -432,6 +432,25 @@ class GraphSuite extends munit.FunSuite:
 
   test("NonNegative: negative literal does not compile"):
     assert(compileErrors("NonNegative(-2)").contains("must be non-negative"))
+    assert(
+      compileErrors("Neighbour.nonNeg(0, -1)").contains("must be non-negative")
+    )
+    assert(
+      compileErrors("Edge.nonNeg(0, 1, -1L)").contains("must be non-negative")
+    )
+
+  test("Edge.nonNeg/unsafeNonNeg and Neighbour.nonNeg/unsafeNonNeg"):
+    assertEquals(Neighbour.nonNeg("a", 3).weight.value, 3)
+    assertEquals(Neighbour.nonNeg("a", 3L).weight.value, 3L)
+    assertEquals(Neighbour.nonNeg("a", 0.5).weight.value, 0.5)
+    assertEquals(Neighbour.unsafeNonNeg("a", 4).weight.value, 4)
+    intercept[IllegalArgumentException](Neighbour.unsafeNonNeg("a", -1))
+
+    assertEquals(Edge.nonNeg("a", "b", 3).weight.value, 3)
+    assertEquals(Edge.nonNeg("a", "b", 3L).weight.value, 3L)
+    assertEquals(Edge.nonNeg("a", "b", 0.5).weight.value, 0.5)
+    assertEquals(Edge.unsafeNonNeg("a", "b", 4).weight.value, 4)
+    intercept[IllegalArgumentException](Edge.unsafeNonNeg("a", "b", -1))
 
   test("dijkstra only exists for NonNegative weights"):
     assert(
@@ -450,9 +469,9 @@ class GraphSuite extends munit.FunSuite:
     // a → c costs 10 directly, 3 via b
     val g = Graph.directed(
       Seq(
-        Edge("a", "c", NonNegative(10)),
-        Edge("a", "b", NonNegative(1)),
-        Edge("b", "c", NonNegative(2))
+        Edge.nonNeg("a", "c", 10),
+        Edge.nonNeg("a", "b", 1),
+        Edge.nonNeg("b", "c", 2)
       )
     )
     assertEquals(g.bfs("a")("c"), 1)
@@ -461,9 +480,9 @@ class GraphSuite extends munit.FunSuite:
   // a → c costs 10 directly, 3 via b
   val viaB = Graph.directed(
     Seq(
-      Edge("a", "c", NonNegative(10)),
-      Edge("a", "b", NonNegative(1)),
-      Edge("b", "c", NonNegative(2))
+      Edge.nonNeg("a", "c", 10),
+      Edge.nonNeg("a", "b", 1),
+      Edge.nonNeg("b", "c", 2)
     )
   )
 
@@ -502,7 +521,7 @@ class GraphSuite extends munit.FunSuite:
 
   test("dijkstra picks the cheapest parallel edge"):
     val g = Graph.directed(
-      Seq(Edge("a", "b", NonNegative(5)), Edge("a", "b", NonNegative(2)))
+      Seq(Edge.nonNeg("a", "b", 5), Edge.nonNeg("a", "b", 2))
     )
     assertEquals(g.dijkstra("a")("b").value, 2)
 
@@ -522,7 +541,7 @@ class GraphSuite extends munit.FunSuite:
 
   test("dijkstra with Double weights"):
     val g = Graph.directed(
-      Seq(Edge("a", "b", NonNegative(0.5)), Edge("b", "c", NonNegative(0.25)))
+      Seq(Edge.nonNeg("a", "b", 0.5), Edge.nonNeg("b", "c", 0.25))
     )
     assertEquals(g.dijkstra("a")("c").value, 0.75)
 
@@ -536,7 +555,7 @@ class GraphSuite extends munit.FunSuite:
     val (r, c) = p
     Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
       .filter(inGrid)
-      .map(q => Neighbour(q, NonNegative.unsafe(grid(q(0))(q(1)))))
+      .map(q => Neighbour.unsafeNonNeg(q, grid(q(0))(q(1))))
 
   test("Search.dijkstra without a graph: grid"):
     // right, down, down, right: 3 + 1 + 1 + 1 (the start cell is not counted)
@@ -544,7 +563,7 @@ class GraphSuite extends munit.FunSuite:
 
   test("Search.dijkstraFrom: multiple starts"):
     val g = Graph.directed(
-      Seq(Edge("a", "b", NonNegative(5)), Edge("c", "b", NonNegative(1)))
+      Seq(Edge.nonNeg("a", "b", 5), Edge.nonNeg("c", "b", 1))
     )
     assertEquals(Search.dijkstraFrom(Seq("a", "c"))(g.neighbours)("b").value, 1)
 
@@ -578,7 +597,7 @@ class GraphSuite extends munit.FunSuite:
 
   test("aStarFrom: multiple starts"):
     val g = Graph.directed(
-      Seq(Edge("a", "b", NonNegative(5)), Edge("c", "b", NonNegative(1)))
+      Seq(Edge.nonNeg("a", "b", 5), Edge.nonNeg("c", "b", 1))
     )
     assertEquals(
       Search
@@ -601,9 +620,9 @@ class GraphSuite extends munit.FunSuite:
     // a → c costs 10 directly, 3 via b
     val g = Graph.directed(
       Seq(
-        Edge("a", "c", NonNegative(10)),
-        Edge("a", "b", NonNegative(1)),
-        Edge("b", "c", NonNegative(2))
+        Edge.nonNeg("a", "c", 10),
+        Edge.nonNeg("a", "b", 1),
+        Edge.nonNeg("b", "c", 2)
       )
     )
     assertEquals(g.aStar("a", "c")(_ => NonNegative(0)).map(_.value), Some(3))
@@ -625,7 +644,7 @@ class GraphSuite extends munit.FunSuite:
       val (r, c) = p
       Seq((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
         .filter((r, c) => r >= 0 && r < size && c >= 0 && c < size)
-        .map(q => Neighbour(q, NonNegative(1)))
+        .map(q => Neighbour.nonNeg(q, 1))
     assertEquals(
       Search.aStar((0, 0))(_ == goal, manhattan(goal))(open).map(_.value),
       Some(18)

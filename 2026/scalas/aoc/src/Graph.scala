@@ -9,6 +9,39 @@ object Edge:
   def apply[V](from: V, to: V): Edge[V, Unit] =
     Edge(from, to, ())
 
+  /** Non-negative literal weight (checked at compile time) for `dijkstra` /
+    * `aStar`.
+    */
+  inline def nonNeg[V](
+    from: V,
+    to: V,
+    inline weight: Int
+  ): Edge[V, NonNegative[Int]] =
+    Edge(from, to, NonNegative(weight))
+
+  inline def nonNeg[V](
+    from: V,
+    to: V,
+    inline weight: Long
+  ): Edge[V, NonNegative[Long]] =
+    Edge(from, to, NonNegative(weight))
+
+  inline def nonNeg[V](
+    from: V,
+    to: V,
+    inline weight: Double
+  ): Edge[V, NonNegative[Double]] =
+    Edge(from, to, NonNegative(weight))
+
+  /** Runtime non-negative weight (throws `IllegalArgumentException` if `< 0`).
+    */
+  def unsafeNonNeg[V, W: Numeric](
+    from: V,
+    to: V,
+    weight: W
+  ): Edge[V, NonNegative[W]] =
+    Edge(from, to, NonNegative.unsafe(weight))
+
 final case class Neighbour[V, W](vertex: V, weight: W):
   def edgeFrom(v: V): Edge[V, W] =
     Edge(from = v, to = vertex, weight = weight)
@@ -16,6 +49,35 @@ final case class Neighbour[V, W](vertex: V, weight: W):
 object Neighbour:
   def apply[V](v: V): Neighbour[V, Unit] =
     Neighbour(v, ())
+
+  /** Non-negative literal weight (checked at compile time) for `dijkstra` /
+    * `aStar`.
+    */
+  inline def nonNeg[V](
+    vertex: V,
+    inline weight: Int
+  ): Neighbour[V, NonNegative[Int]] =
+    Neighbour(vertex, NonNegative(weight))
+
+  inline def nonNeg[V](
+    vertex: V,
+    inline weight: Long
+  ): Neighbour[V, NonNegative[Long]] =
+    Neighbour(vertex, NonNegative(weight))
+
+  inline def nonNeg[V](
+    vertex: V,
+    inline weight: Double
+  ): Neighbour[V, NonNegative[Double]] =
+    Neighbour(vertex, NonNegative(weight))
+
+  /** Runtime non-negative weight (throws `IllegalArgumentException` if `< 0`).
+    */
+  def unsafeNonNeg[V, W: Numeric](
+    vertex: V,
+    weight: W
+  ): Neighbour[V, NonNegative[W]] =
+    Neighbour(vertex, NonNegative.unsafe(weight))
 
 /** Reading adjacency: what graphs and their storage have in common. Storages
   * override the defaults with faster versions; `Directed` / `Undirected`
