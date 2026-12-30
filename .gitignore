@@ -1,5 +1,5 @@
-# Shared puzzle inputs (referenced via <lang>/resources symlinks)
-/inputs/
+# Never commit exported encryption keys
+*.key
 
 # macOS
 .DS_Store

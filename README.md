@@ -4,7 +4,7 @@ A collection of my solutions for Advent of Code, organized by programming langua
 This repository serves as a long-term archive to track progress, experiment
 with different problem-solving approaches, and revisit past challenges.
 
-Each language (`rust/`, `scala/`, `zig/`) has its own build root, per-year directories (`year2025/`, `year2026/`, …), and a `resources/` directory organized by year (`resources/year2026/`) backed by a shared gitignored `/inputs/` folder.
+Each language (`rust/`, `scala/`, `zig/`) has its own build root, per-year directories (`year2025/`, `year2026/`, …), and a `resources/` directory organized by year (`resources/year2026/`) backed by a shared `git-crypt` encrypted `/inputs/` folder.
 The goal is consistency, learning, and steady improvement—one December at a time.
 
 ## Usage
