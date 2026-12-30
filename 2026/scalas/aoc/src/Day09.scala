@@ -1,4 +1,5 @@
 import scala.annotation.tailrec
+import Monoid.*
 
 object Day09 extends Day:
   type OutputOne = Long
@@ -83,8 +84,8 @@ object Day09 extends Day:
   extension (grid: GridLike[Char])
     def tracesSum: Long =
       grid.enumerateWithPosition
-        .flatMap((p, c) => Trace.byChar.get(c).map(_.cost * p.factor))
-        .sum
+        .foldMap: (p, c) =>
+          Trace.byChar.get(c).fold(0L)(_.cost * p.factor)
 
   extension (position: Position)
     def factor: Long = 1L + position.row + 1000 * position.col

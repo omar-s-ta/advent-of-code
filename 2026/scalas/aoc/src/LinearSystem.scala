@@ -1,4 +1,5 @@
 import scala.reflect.ClassTag
+import Monoid.*
 
 /** Solves systems of linear equations with any number type that has a
   * `Fractional` and a `ZeroTest`: `Double` for speed, `Rational` for exact
@@ -30,10 +31,7 @@ object LinearSystem:
       * `3x = 5`.
       */
     def plus(variable: K, coeff: T)(using num: Fractional[T]): Equation[K, T] =
-      copy(
-        coeffs.updatedWith(variable): c =>
-          Some(num.plus(c.getOrElse(num.zero), coeff))
-      )
+      copy(coeffs = coeffs |+| Map(variable -> coeff))
 
   object Equation:
     /** `variable = value`: `fixed("x", 5.0)` is `x = 5`. Chain `plus` to add
