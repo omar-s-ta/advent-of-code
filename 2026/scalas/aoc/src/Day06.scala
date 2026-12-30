@@ -1,13 +1,17 @@
+import Parser.*
+
 object Day06 extends Day:
   type OutputOne = Int
   type OutputTwo = Point
 
+  private val edgeLine: Parser[Vector[Edge[Int, Unit]]] =
+    val from = uint <* char('-')
+    val tos = uint.sep1(char(','))
+    (from ** tos).map((f, ts) => ts.map(Edge(f, _)))
+
   extension (input: Input)
     def buildGraph: Graph.Undirected[Int, Unit] =
-      val edges = input.nonEmptyLines.flatMap: str =>
-        val dash = str.indexOf('-')
-        val from = str.substring(0, dash).toInt
-        str.substring(dash + 1).split(',').map(to => Edge(from, to.toInt))
+      val edges = input.nonEmptyLines.flatMap(edgeLine.unsafeRun)
       Graph.undirected(edges, distinct = true)
 
   def solveOne(input: Input): OutputOne =
