@@ -30,8 +30,7 @@ object Day06 extends Day:
     Point.orientations
       .map(turn => turn -> (defaults.points(0) - turn(vertexPoint(1))))
       .collectFirst:
-        case (turn, shift)
-            if points.forall((v, p) => shift + turn(vertexPoint(v)) == p) =>
+        case (turn, shift) if points.forall((v, p) => shift + turn(vertexPoint(v)) == p) =>
           shift + turn(vertexPoint(defaults.target))
       .get
 
@@ -56,7 +55,7 @@ object Day06 extends Day:
     private def isCorner(v: Int): Boolean = graph.outDegree(v) == 2
     private def isCenter(v: Int): Boolean = graph.outDegree(v) == 4
 
-  private final case class Defaults(points: Seq[Point], target: Int)
+  final private case class Defaults(points: Seq[Point], target: Int)
 
   private object Defaults:
     def sample: Defaults =
@@ -65,3 +64,4 @@ object Day06 extends Day:
       Defaults(Seq(Point(47, 30), Point(29, 59), Point(56, 35)), 2026)
 
   @main def runDay06: Unit = run("year2026/day06.txt")
+end Day06

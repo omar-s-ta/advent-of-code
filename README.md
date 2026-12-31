@@ -34,4 +34,5 @@ Uses [`elven`](https://github.com/omar-s-ta/elven) for shared puzzle utilities a
 sbt "runMain year2026.runDay01"       # run @main def runDay01
 sbt "testOnly year2026.Day01Suite"    # test one day
 sbt test                              # test all years
+sbt "newDay 10"                       # scaffold day + input files (optional year: "newDay 10 2026")
 ```

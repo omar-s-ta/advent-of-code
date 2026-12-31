@@ -36,3 +36,4 @@ object Day05 extends Day:
       .sum
 
   @main def runDay05: Unit = run("year2026/day05.txt")
+end Day05

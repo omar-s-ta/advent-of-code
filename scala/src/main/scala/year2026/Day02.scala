@@ -29,7 +29,7 @@ object Day02 extends Day:
   case class Robot(color: Color, walked: Long):
     def walkTo(other: Color): Robot =
       val diff = color.distance(other)
-      copy(color = other, walked = walked + (if (diff == 0) N else diff))
+      copy(color = other, walked = walked + (if diff == 0 then N else diff))
 
   object Robot:
     val Init: Robot = Robot(Color.Red, 0)
@@ -51,3 +51,4 @@ object Day02 extends Day:
     N * (1 + all.size - distinct.size) + transitions
 
   @main def runDay02: Unit = run("year2026/day02.txt")
+end Day02

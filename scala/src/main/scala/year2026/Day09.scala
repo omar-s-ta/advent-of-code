@@ -26,7 +26,7 @@ object Day09 extends Day:
   private def solve(input: Input, avoidShortLoops: Boolean): Long =
     Board(Grid.Mutable.fromLines(input.nonEmptyLines), avoidShortLoops).repair()
 
-  private final class Board(grid: Grid.Mutable[Char], avoidShortLoops: Boolean):
+  final private class Board(grid: Grid.Mutable[Char], avoidShortLoops: Boolean):
     private val totalCells = grid.count(!_.isObstacle)
     private val paths = DisjointSet.Mutable.empty[Position]
 
@@ -89,8 +89,7 @@ object Day09 extends Day:
         .foldMap: (p, c) =>
           Trace.byChar.get(c).fold(0L)(_.cost * p.factor)
 
-  extension (position: Position)
-    def factor: Long = 1L + position.row + 1000 * position.col
+  extension (position: Position) def factor: Long = 1L + position.row + 1000 * position.col
 
   extension (ch: Char)
     def isObstacle: Boolean = ch == '#'
@@ -100,3 +99,4 @@ object Day09 extends Day:
   end extension
 
   @main def runDay09: Unit = run("year2026/day09.txt")
+end Day09

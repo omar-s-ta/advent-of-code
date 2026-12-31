@@ -79,3 +79,4 @@ object Day08 extends Day:
   end extension
 
   @main def runDay08: Unit = run("year2026/day08.txt")
+end Day08
