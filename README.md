@@ -28,6 +28,8 @@ cargo test                            # test entire workspace
 
 ### Scala (`cd scala`)
 
+Uses [`elven`](https://github.com/omar-s-ta/elven) for shared puzzle utilities and the `Day` runner.
+
 ```bash
 sbt "runMain year2026.runDay01"       # run @main def runDay01
 sbt "testOnly year2026.Day01Suite"    # test one day
