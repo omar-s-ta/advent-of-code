@@ -76,7 +76,6 @@ object Day08 extends Day:
             ) =>
           (seed, start.toInt, size.toInt)
         case other => throw IllegalArgumentException(s"bad input: $other")
-  end extension
 
   @main def runDay08: Unit = run("year2026/day08.txt")
 end Day08

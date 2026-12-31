@@ -14,9 +14,9 @@ object Day07 extends Day:
 
     def eval(exprs: Map[String, Expr]): Vec2 =
       this match
-        case At(position)       => position
+        case At(position) => position
         case From(offset, from) => offset + exprs(from).eval(exprs)
-        case Between(a, b)      => (exprs(a).eval(exprs) + exprs(b).eval(exprs)) / 2
+        case Between(a, b) => (exprs(a).eval(exprs) + exprs(b).eval(exprs)) / 2
 
     def equation(
       variable: String,

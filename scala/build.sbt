@@ -21,8 +21,8 @@ lazy val root = (project in file("."))
       val (day, year) =
         ((Space ~> IntBasic) ~ (Space ~> IntBasic).?).parsed match {
           case (a, Some(b)) if a >= 2000 => (b, a)
-          case (a, Some(b))              => (a, b)
-          case (a, None)                 => (a, currentYear)
+          case (a, Some(b)) => (a, b)
+          case (a, None) => (a, currentYear)
         }
 
       if (day < 1 || day > 25) {

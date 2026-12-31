@@ -96,7 +96,6 @@ object Day09 extends Day:
     def isDamaged: Boolean = ch == '.'
     def directionsOut: Set[Direction] =
       Trace.byChar.get(ch).map(_.directions).getOrElse(Set.empty)
-  end extension
 
   @main def runDay09: Unit = run("year2026/day09.txt")
 end Day09
