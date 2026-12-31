@@ -1,11 +1,18 @@
 const std = @import("std");
 
+fn currentYear(io: std.Io) u16 {
+    const secs: u64 = @intCast(std.Io.Clock.real.now(io).toSeconds());
+    const epoch_secs: std.time.epoch.EpochSeconds = .{ .secs = secs };
+    return epoch_secs.getEpochDay().calculateYearDay().year;
+}
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const year = b.option(u16, "year", "Year to run/test (default: 2026)") orelse 2026;
-    const day = b.option(u8, "day", "Day to run/test (default: 1)") orelse 1;
+    const default_year = currentYear(b.graph.io);
+    const year = b.option(u16, "year", b.fmt("Year to run/test/scaffold (default: {d})", .{default_year})) orelse default_year;
+    const day = b.option(u8, "day", "Day to run/test/scaffold (default: 1)") orelse 1;
     const name = b.fmt("day{d:0>2}", .{day});
 
     const aoc = b.createModule(.{

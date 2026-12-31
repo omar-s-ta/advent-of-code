@@ -12,10 +12,10 @@ The goal is consistency, learning, and steady improvement—one December at a ti
 ### Zig (`cd zig`)
 
 ```bash
-zig build run -Dyear=2026 -Dday=1     # run (defaults: year=2026, day=1)
-zig build test -Dyear=2026 -Dday=1    # test one day
+zig build run -Dday=1                 # run (defaults: current year, day=1; pass -Dyear=YYYY to override)
+zig build test -Dday=1                # test one day
 zig build test-aoc                    # test shared helpers
-zig build new -Dyear=2026 -Dday=6     # scaffold day + input files
+zig build new -Dday=6                 # scaffold day + input files for current year
 ```
 
 ### Rust (`cd rust`)
