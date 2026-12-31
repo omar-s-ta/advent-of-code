@@ -1,5 +1,5 @@
+import elven.all.*
 import scala.annotation.tailrec
-import Monoid.*
 
 object Day09 extends Day:
   type OutputOne = Long

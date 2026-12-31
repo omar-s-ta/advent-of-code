@@ -1,3 +1,5 @@
+import elven.all.*
+
 class Day01Suite extends munit.FunSuite:
   val input = Input.Sample("sample01.txt")
 

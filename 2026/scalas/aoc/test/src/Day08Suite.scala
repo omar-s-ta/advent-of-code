@@ -1,3 +1,5 @@
+import elven.all.*
+
 class Day08Suite extends munit.FunSuite:
   import Day08.*
 

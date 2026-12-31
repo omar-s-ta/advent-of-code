@@ -6,6 +6,7 @@ import mill.api.BuildCtx
 
 object aoc extends ScalaModule {
   def scalaVersion = "3.10.1"
+  def mvnDeps = Seq(mvn"io.github.omar-s-ta::elven:0.1.0")
 
   // Mill's BSP server crashes on paths outside the workspace
   def resources = Task.Sources(BuildCtx.workspaceRoot / "inputs")
@@ -19,7 +20,9 @@ object aoc extends ScalaModule {
     val sample2 = BuildCtx.workspaceRoot / "inputs" / s"sample${nn}-2.txt"
 
     val srcBody =
-      s"""object Day$nn extends Day:
+      s"""import elven.all.*
+            |
+            |object Day$nn extends Day:
             |  type OutputOne = Any
             |  type OutputTwo = Any
             |
@@ -33,7 +36,9 @@ object aoc extends ScalaModule {
             |""".stripMargin
 
     val suiteBody =
-      s"""class Day${nn}Suite extends munit.FunSuite:
+      s"""import elven.all.*
+            |
+            |class Day${nn}Suite extends munit.FunSuite:
             |  import Day$nn.*
             |
             |  val input = Input.Real("day$nn.txt")

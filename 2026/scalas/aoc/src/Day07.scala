@@ -1,3 +1,4 @@
+import elven.all.*
 import LinearSystem.*
 
 object Day07 extends Day:

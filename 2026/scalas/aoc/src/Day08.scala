@@ -1,3 +1,4 @@
+import elven.all.*
 import scala.annotation.tailrec
 
 object Day08 extends Day:

@@ -1,3 +1,5 @@
+import elven.all.*
+
 object Day01 extends Day:
   type OutputOne = Long
   type OutputTwo = Long

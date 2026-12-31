@@ -1,3 +1,4 @@
+import elven.all.*
 import Parser.*
 
 object Day06 extends Day:
